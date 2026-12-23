@@ -127,7 +127,7 @@
       else for (i = 0; i < n * 3 && list.length < n; i++) { q = F.gen(stufe); var key = q.q + (q.clock ? q.clock.h + ':' + q.clock.m : ''); if (!seen[key]) { seen[key] = 1; list.push(q); } }
       return list.map(function (x) {
         var right = x.opts[0], opts = shuffle(x.opts.slice());
-        return { q: x.q, opts: opts, right: opts.indexOf(right), clock: x.clock };
+        return { q: KG.pn(x.q), opts: opts.map(KG.pn), right: opts.indexOf(right), clock: x.clock };
       });
     },
     pickTwo: function () { return shuffle(KG.Fragen.FACH_ORDER.slice()).slice(0, 2); },

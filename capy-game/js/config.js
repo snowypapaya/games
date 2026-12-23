@@ -5,6 +5,9 @@
 
   var m = /[?&]spieler=([\w-]+)/.exec(location.search);
   KG.PLAYER_ID = m ? m[1] : 'p1';
+  // Name des Spielers (so wie beim Anlegen eingegeben). Feste "Piet"-Texte im Spiel werden damit ersetzt.
+  KG.playerName = function () { var n = KG.Profile && KG.Profile.nameOf ? KG.Profile.nameOf(KG.PLAYER_ID) : ''; return n || 'Piet'; };
+  KG.pn = function (s) { var n = KG.playerName(); return typeof s === 'string' && n !== 'Piet' ? s.replace(/Piet/g, function () { return n; }) : s; };
   KG.SAVE_KEY = 'kapibara-spieler-' + KG.PLAYER_ID;   // jeder Spieler hat seinen eigenen Spielstand
   KG.T = 16;               // Kachelgröße in Pixeln (wird hochskaliert)
   KG.SAVE_VERSION = 1;

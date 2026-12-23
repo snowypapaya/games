@@ -17,6 +17,7 @@
   // Platzhalter im Text: je nach Gerät (Mac oder iPad)
   function fill(s) {
     var touch = KG.Input && KG.Input.isTouch();
+    s = KG.pn(s);
     return s.replace(/\{mitLauf\}/g, touch ? 'dem Steuerkreuz' : 'den Pfeiltasten')
       .replace(/\{drueck\}/g, touch ? 'tipp den runden Knopf' : 'drück die Leertaste');
   }
@@ -25,7 +26,7 @@
     var line = current;
     var sp = SPEAKERS[line.who] || SPEAKERS.schildi;
     el.name.className = sp.cls;
-    el.nameText.textContent = sp.name;
+    el.nameText.textContent = KG.pn(sp.name);
     el.icon.src = (KG.spr.icons && KG.spr.icons[sp.icon]) || '';
     el.text.textContent = fill(line.text);
     el.next.style.display = 'block';
