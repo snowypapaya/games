@@ -72,7 +72,10 @@
       }
       // 4. Freunde (wenn alle auf morgen warten: schlafen)
       var fg = friendGoal(s, true);
-      if (fg) return fg;
+      if (fg) {
+        if (!KG.Family.has('mama', s) && hearts < 2) fg.wo = (fg.wo ? fg.wo + ' ' : '') + 'Mit 2 Herzen gibt es eine Überraschung. Jetzt: ' + hearts + '.';
+        return fg;
+      }
       // 5. Schule, Karten, sonst frei
       if (!fl.schoolMet) return g('schule', 'Besuche die Schule. Gute Arbeit gibt Münzen!', 'Das Haus oben links im Dorf.');
       if (s.coins >= KG.PACK_PRICE && !fl.ladenMet) return g('laden', 'Kauf ein Kartenpäckchen im Kartenladen.', 'Das Haus unten links im Dorf.');
@@ -86,7 +89,7 @@
       KG.Wishes(s).forEach(function (w) {
         if (!w.open) return;
         var first = w.name.split(' ')[0];
-        if (low.indexOf(first.toLowerCase()) >= 0) return;   // gehört schon zur wichtigsten Aufgabe
+        if (low.indexOf(first.toLowerCase()) >= 0 && main.id.indexOf('fam') !== 0) return;   // gehört schon zur wichtigsten Aufgabe
         add(first + ': ' + w.text);
       });
       var fl = s.flags;

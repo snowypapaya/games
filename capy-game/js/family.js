@@ -47,6 +47,7 @@
   function gemCount(s) { var n = 0; KG.GEMS.forEach(function (g) { if (s.gems && s.gems[g.id]) n++; }); return n; }
   function gemHint(s) { return s.coins >= 3 ? 'Kauf sie bei Herrn Igel im Museum.' : 'Münzen gibt es in der Schule. Kauf dann Steine im Museum.'; }
   KG.Family = {
+    has: function (id, s) { return has(id, s); },
     HOME: HOME,
     has: has,
     // Das Museum öffnet, sobald Piet das erste Herz bei einem Freund hat (Herr Igel lädt ihn ein)
@@ -79,11 +80,11 @@
       else if (!q.mama) r.mama = o('todo', 'Such Mama unter dem alten Baum.', 'Der Baum steht rechts im Dorf.');
       else if (q.mama === 'food' || q.mama === 'asked') r.mama = o('todo', KG.MAMA_FOOD + ' Sachen zu essen für Mama: ' + Math.min(s.fruits, KG.MAMA_FOOD) + ' von ' + KG.MAMA_FOOD + '.', 'Aus dem Garten oder von den Bäumen.');
       else if (q.mama === 'rest') r.mama = s.day <= q.mamaDay ? o('sleep', 'Mama ruht sich aus. Geh schlafen.', 'Morgen hat sie eine Aufgabe.', 'Mama braucht Ruhe.') : o('todo', 'Sprich mit Mama.', 'Sie wartet unter dem alten Baum.');
-      else { n = got(s, KG.MAMA_ITEMS); r.mama = o('todo', n < 3 ? 'Finde Mamas Sachen: ' + n + ' von 3.' : 'Bring Mamas Sachen zu ihr.', 'Frag Fina, Hanni und Otto nach Mamas Sachen.'); }
+      else { n = got(s, KG.MAMA_ITEMS); r.mama = o('todo', n < 3 ? 'Finde Mamas Sachen: ' + n + ' von 3.' : 'Bring Mamas Sachen zu ihr.', 'Sprich mit Fina, Hanni und Otto. Jedes Kind verrät etwas, wenn es dein Freund ist.'); }
       // Opa
       if (has('opa', s)) r.opa = o('done');
       else if (!has('mama', s)) r.opa = o('hidden');
-      else if (!fl.sumpfOpen && !q.hintOpa) r.opa = o('todo', s.friends.fina.h >= 2 ? 'Frag Fina nach Opa. Sie hat ihn gesehen.' : 'Hilf Fina weiter. Sie weiß etwas über Opa.', 'Fina steht auf dem Dorfplatz. Sie braucht 2 Herzen.');
+      else if (!fl.sumpfOpen && !q.hintOpa) r.opa = (s.friends.fina.h >= 2 ? o('todo', 'Sprich mit Fina. Sie weiß, wo Opa ist.', 'Fina steht auf dem Dorfplatz. Danach geh schlafen.') : o('todo', 'Hilf Fina, damit sie dir von Opa erzählt: ' + s.friends.fina.h + ' von 2 Herzen.', 'Jedes Herz ist ein Gefallen für Fina im Dorf. Dann geh schlafen.'));
       else if (!fl.sumpfOpen) r.opa = o('sleep', 'Geh schlafen. Morgen ist im Sumpf etwas los.', 'Dann erscheint auf der Farm ein Pfad zum Sumpf.', 'Das war ein langer Tag.');
       else if (!q.opa) r.opa = o('todo', 'Such Opa im Sumpf.', 'Geh auf der Farm zum Fluss (links). Daneben führt ein Pfad nach unten.');
       else if (q.opa === 'run') { n = got(s, KG.OPA_ITEMS); r.opa = o('todo', n < 4 ? 'Finde Sumpf-Dinge für Opa: ' + n + ' von 4.' : 'Bring die Sumpf-Dinge zu Opa.', 'Eine Alge, Schilf, eine Seerose, ein Frosch.'); }
@@ -273,6 +274,9 @@
     var q = s.quests, st = s.friends[id];
     var h = MAMA_HINT[id];
     if (h && q.mama === 'search' && st.h >= 1 && !q['hint_' + h.item]) { q['hint_' + h.item] = true; return h.lines; }
+    // Noch kein Hinweis möglich: das Kind sagt, was fehlt (einmal pro Herz-Stand)
+    if (h && q.mama === 'search' && st.h < 1 && !q['hint_' + h.item] && !q['tease_' + id]) { q['tease_' + id] = true; return ['Ich habe etwas für deine Mama gesehen!', 'Aber hilf mir erst bei einem Gefallen.', 'Dann sage ich es dir.']; }
+    if (id === 'fina' && has('mama', s) && !q.hintOpa && st.h < 2 && q.teaseOpa !== st.h) { q.teaseOpa = st.h; return ['Ich weiß, wo dein Opa ist!', 'Aber dafür müssen wir bessere Freunde sein.', 'Du brauchst 2 Herzen bei mir.', 'Hilf mir bitte noch ein bisschen!']; }
     if (id === 'fina' && has('mama', s) && !q.hintOpa && st.h >= 2) { q.hintOpa = true; return ['Ich habe Opa gesehen!', 'Er sucht etwas im Sumpf.', 'Am Fluss geht ein Pfad hin.', 'Schlaf erst, dann ist er offen.']; }
     return null;
   };
@@ -287,6 +291,7 @@
       s.flags.mamaHint = true;
       return [['schildi', 'Ich werde müde.'], ['schildi', 'Geh in den Stall. Leg dich ins Bett.'], ['schildi', 'Morgen gibt es Neues.']];
     }
+    if (id === 'fina' && h >= 2 && has('mama') && !s.quests.hintOpa) return [['schildi', 'Fina will dir etwas erzählen.'], ['schildi', 'Sprich noch einmal mit Fina.']];
     return [];
   };
 })();
