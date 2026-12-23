@@ -1,0 +1,211 @@
+/* Kapibara-Abenteuer: Aussehen von Anzeige, Textfenster, Menü und Touch-Tasten */
+html, body {
+  margin: 0; height: 100%; background: #243d24; overflow: hidden;
+  font-family: "Trebuchet MS", "Nunito", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  touch-action: none; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+}
+#stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+canvas#game {
+  display: block; flex: none;
+  image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; image-rendering: pixelated;
+}
+img { image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: -webkit-optimize-contrast; image-rendering: pixelated; }
+
+/* ---------- Anzeige oben ---------- */
+#hud {
+  position: fixed; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 1.2vmin;
+  padding: 1.6vmin 2vmin; pointer-events: none; font-size: clamp(16px, 3.2vmin, 32px);
+}
+#hud .spacer { flex: 1; }
+.chip {
+  display: flex; align-items: center; gap: 0.6em; padding: 0.25em 0.8em; border-radius: 0.7em;
+  background: rgba(36, 26, 16, 0.82); color: #fff6e0; font-weight: 700; border: 0.12em solid #8a6238;
+  box-shadow: 0 0.1em 0 rgba(0,0,0,.35); white-space: nowrap;
+}
+.chip img { height: 1.2em; width: auto; }
+#btn-menu, #btn-buch {
+  pointer-events: auto; font: inherit; font-weight: 800; font-size: 1em; color: #fff6e0; cursor: pointer;
+  background: #6b4a2a; border: 0.12em solid #c8a060; border-radius: 0.7em; padding: 0.3em 1em;
+  box-shadow: 0 0.12em 0 rgba(0,0,0,.4);
+}
+#btn-menu:active, #btn-buch:active { transform: translateY(0.08em); }
+body.dialog-open .hudbtn, body.menu-open .hudbtn, body.dialog-open #goal, body.menu-open #goal { visibility: hidden; }
+
+#toast {
+  position: fixed; left: 50%; top: 11vmin; transform: translateX(-50%); opacity: 0; transition: opacity .25s;
+  background: rgba(36, 26, 16, 0.92); color: #fff6e0; font-weight: 700; font-size: clamp(18px, 3.8vmin, 38px);
+  padding: 0.4em 1em; border-radius: 0.8em; border: 0.1em solid #c8a060; pointer-events: none; text-align: center; max-width: 86vw;
+}
+#toast.show { opacity: 1; }
+
+#keyhint {
+  position: fixed; left: 50%; bottom: 1.4vmin; transform: translateX(-50%); color: #fff6e0; opacity: .75;
+  font-size: clamp(12px, 2vmin, 20px); background: rgba(36, 26, 16, .55); padding: 0.2em 0.9em; border-radius: 0.6em; pointer-events: none;
+}
+body.touch #keyhint, body.dialog-open #keyhint, body.menu-open #keyhint { display: none; }
+
+/* ---------- Textfenster ---------- */
+#dialog {
+  position: fixed; left: 50%; bottom: 4vmin; transform: translateX(-50%); width: min(90vw, 1000px);
+  box-sizing: border-box; padding: 2.6vmin 3.4vmin 2.8vmin; border-radius: 1.6vmin;
+  background: #2a1e12; border: 0.8vmin solid #c8a060; box-shadow: inset 0 0 0 0.5vmin #6b4a2a, 0 1vmin 0 rgba(0,0,0,.4);
+  color: #fff6e0; cursor: pointer;
+}
+#dlg-name {
+  position: absolute; left: 2.4vmin; top: -5.4vmin; display: flex; align-items: center; gap: 0.6em;
+  padding: 0.25em 0.9em 0.25em 0.6em; border-radius: 1.2vmin 1.2vmin 0 0; border: 0.6vmin solid #c8a060; border-bottom: none;
+  font-weight: 800; font-size: clamp(18px, 3.6vmin, 38px); color: #fff6e0; background: #6b4a2a;
+}
+#dlg-name.sp-schildi { background: #4a6a3a; }
+#dlg-name.sp-piet { background: #8a5a30; }
+#dlg-icon { height: 1.6em; width: auto; }
+#dlg-text {
+  font-size: clamp(24px, 5vmin, 52px); font-weight: 700; line-height: 1.3; min-height: 2.6em; white-space: pre-line;
+  display: flex; align-items: center;
+}
+#dlg-next {
+  position: absolute; right: 2.6vmin; bottom: 1.8vmin; width: 0; height: 0; border-left: 1.8vmin solid #f0c870;
+  border-top: 1.2vmin solid transparent; border-bottom: 1.2vmin solid transparent; animation: blink 0.9s infinite;
+}
+@keyframes blink { 50% { opacity: .2; transform: translateX(0.5vmin); } }
+#dlg-choices { display: none; gap: 2vmin; margin-top: 1.4vmin; justify-content: center; flex-wrap: wrap; }
+#dlg-choices button, #menu-list button {
+  font: inherit; font-weight: 800; font-size: clamp(22px, 4.4vmin, 46px); color: #fff6e0; background: #4a3320;
+  border: 0.6vmin solid #8a6238; border-radius: 1.2vmin; padding: 0.4em 1.1em; cursor: pointer;
+}
+#dlg-choices button.sel, #menu-list button.sel { background: #6a8a3a; border-color: #fff6c8; box-shadow: 0 0 0 0.5vmin #fff6c8 inset; }
+
+/* ---------- Menü ---------- */
+#menu { position: fixed; inset: 0; background: rgba(20, 30, 16, 0.78); align-items: center; justify-content: center; }
+#menu-box {
+  background: #2a1e12; border: 0.8vmin solid #c8a060; box-shadow: inset 0 0 0 0.5vmin #6b4a2a; border-radius: 1.8vmin;
+  padding: 3vmin 4vmin; width: min(86vw, 760px); box-sizing: border-box; color: #fff6e0; text-align: center;
+}
+#menu-box h1 { margin: 0 0 2vmin; font-size: clamp(26px, 5.4vmin, 56px); }
+#menu-list { display: flex; flex-direction: column; gap: 1.6vmin; }
+#menu-msg { min-height: 1.4em; margin: 2vmin 0 0; font-size: clamp(16px, 3vmin, 30px); color: #f0c870; font-weight: 700; }
+
+/* ---------- Touch-Steuerung ---------- */
+#touch { position: fixed; inset: 0; display: none; pointer-events: none; }
+body.touch #touch { display: block; }
+body.dialog-open #touch, body.menu-open #touch { display: none; }
+#dpad {
+  position: absolute; left: max(3vmin, env(safe-area-inset-left)); bottom: max(3vmin, env(safe-area-inset-bottom));
+  width: 38vmin; height: 38vmin; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr 1fr;
+}
+#dpad button {
+  pointer-events: auto; border: 0.5vmin solid rgba(255, 246, 224, .75); background: rgba(36, 26, 16, .55); border-radius: 2vmin;
+  position: relative; padding: 0; touch-action: none;
+}
+#dpad button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: translate(-50%, -50%); border: 2.6vmin solid transparent; }
+#dpad .up { grid-column: 2; grid-row: 1; } #dpad .left { grid-column: 1; grid-row: 2; }
+#dpad .right { grid-column: 3; grid-row: 2; } #dpad .down-btn { grid-column: 2; grid-row: 3; }
+#dpad .up::after { border-bottom-color: #fff6e0; border-top-width: 0; margin-top: -0.6vmin; }
+#dpad .down-btn::after { border-top-color: #fff6e0; border-bottom-width: 0; margin-top: 0.6vmin; }
+#dpad .left::after { border-right-color: #fff6e0; border-left-width: 0; margin-left: -0.6vmin; }
+#dpad .right::after { border-left-color: #fff6e0; border-right-width: 0; margin-left: 0.6vmin; }
+#dpad button.down, #btn-action.down { background: rgba(106, 138, 58, .85); }
+#btn-action {
+  pointer-events: auto; position: absolute; right: max(5vmin, env(safe-area-inset-right)); bottom: max(6vmin, env(safe-area-inset-bottom));
+  width: 24vmin; height: 24vmin; border-radius: 50%; border: 0.7vmin solid rgba(255, 246, 224, .85);
+  background: rgba(138, 74, 56, .7); color: #fff6e0; font: inherit; font-weight: 800; font-size: 5vmin; touch-action: none;
+}
+
+/* ---------- Überblendung + Laden ---------- */
+#fade { position: fixed; inset: 0; background: #14200f; opacity: 0; pointer-events: none; transition: opacity .8s; }
+#fade.on { opacity: 1; pointer-events: auto; }
+#loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #14200f; color: #fff6e0; font-size: 4vmin; }
+
+/* ---------- Fenster über dem Spiel (Buch, Karte, Schule ...) ---------- */
+#ui { position: fixed; inset: 0; background: rgba(20, 30, 16, 0.82); align-items: center; justify-content: center; }
+#ui-box {
+  background: #2a1e12; border: 0.8vmin solid #c8a060; box-shadow: inset 0 0 0 0.5vmin #6b4a2a; border-radius: 1.8vmin;
+  padding: 2.4vmin 3.4vmin; width: min(94vw, 1100px); max-height: 94vh; overflow: auto; box-sizing: border-box; color: #fff6e0; text-align: center;
+}
+#ui-box h1 { margin: 0 0 1.4vmin; font-size: clamp(24px, 5vmin, 52px); }
+#ui-box button {
+  font: inherit; font-weight: 800; color: #fff6e0; background: #4a3320; border: 0.5vmin solid #8a6238; border-radius: 1.2vmin;
+  padding: 0.35em 1em; cursor: pointer; font-size: clamp(18px, 3.6vmin, 38px);
+}
+#ui-box button.sel, #ui-box button:focus { background: #6a8a3a; border-color: #fff6c8; outline: none; }
+#ui-box button.zu { margin-top: 1.6vmin; }
+.tabs { display: flex; gap: 1.4vmin; justify-content: center; margin-bottom: 1.6vmin; flex-wrap: wrap; }
+.buch-sub { margin: 0 0 1.2vmin; font-size: clamp(16px, 3vmin, 30px); font-weight: 700; color: #f0c870; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6vmin; }
+.slot { background: #3a2a1a; border-radius: 1.2vmin; padding: 1vmin; }
+.slot-img { height: 13vmin; width: 13vmin; object-fit: contain; image-rendering: pixelated; }
+.slot-name { font-size: clamp(14px, 2.6vmin, 26px); font-weight: 700; margin-top: 0.4vmin; }
+.slot.leer .slot-name { color: #8a7a62; }
+.friend { display: flex; gap: 3vmin; align-items: center; text-align: left; background: #3a2a1a; border-radius: 1.2vmin; padding: 1.2vmin 2vmin; margin-bottom: 1.2vmin; }
+.friend-img { height: 13vmin; width: 14vmin; object-fit: contain; image-rendering: pixelated; }
+.friend-name { font-size: clamp(20px, 4vmin, 42px); font-weight: 800; }
+.friend-line { font-size: clamp(15px, 2.8vmin, 28px); }
+.hearts { margin-top: 0.6vmin; display: flex; gap: 0.8vmin; }
+.heart { height: 3.4vmin; width: auto; image-rendering: pixelated; }
+
+/* ---------- Schule und Karten ---------- */
+.q-text { font-size: clamp(20px, 4.4vmin, 44px); font-weight: 700; margin: 1vmin 0 1.6vmin; line-height: 1.25; }
+.q-fb { font-size: clamp(18px, 3.8vmin, 38px); font-weight: 800; color: #f0c870; margin: 1vmin 0 0; }
+.opts { display: flex; flex-direction: column; gap: 1.2vmin; align-items: stretch; }
+#ui-box button.opt { text-align: left; }
+#ui-box button.gut { background: #4a8a3a; border-color: #c8f0a8; }
+#ui-box button.schlecht { background: #8a4a3a; border-color: #f0b0a0; }
+.clock-img { height: 34vmin; width: 34vmin; max-height: 38vh; max-width: 38vh; image-rendering: auto; display: block; margin: 0 auto; }
+.coinrow { display: flex; gap: 1.4vmin; justify-content: center; align-items: center; font-size: clamp(22px, 5vmin, 50px); font-weight: 800; color: #f0c870; margin-bottom: 1.6vmin; }
+.coin-big { height: 6vmin; width: 6vmin; image-rendering: pixelated; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vmin; }
+.card { position: relative; border: 0.5vmin solid #3b2a1a; border-radius: 1.2vmin; padding: 0.8vmin; color: #2a1c10; }
+.card.leer { background: #3a2a1a; border-color: #5a4a3a; display: flex; align-items: center; justify-content: center; min-height: 14vmin; }
+.card.pokal { background: #e8d080; }
+.card.pokal.leer { background: #3a2a1a; }
+.card-img { height: 11vmin; width: 100%; object-fit: contain; image-rendering: pixelated; }
+.card-name { font-size: clamp(13px, 2.4vmin, 24px); font-weight: 800; }
+.card-q { font-size: 6vmin; font-weight: 800; color: #6a5a48; }
+.card-count { position: absolute; top: 0.4vmin; right: 0.8vmin; font-weight: 800; font-size: clamp(14px, 2.6vmin, 26px); background: #fff6e0; border-radius: 1vmin; padding: 0 0.8vmin; }
+.card-new { position: absolute; top: -1vmin; left: -0.6vmin; background: #d8493a; color: #fff; font-weight: 800; font-size: clamp(13px, 2.4vmin, 24px); border-radius: 1vmin; padding: 0 0.8vmin; }
+.card-new.dbl { background: #4a7a96; }
+.packrow { display: flex; gap: 3vmin; justify-content: center; }
+.packrow .card { width: 24vmin; }
+.packrow .card-img { height: 22vmin; }
+
+/* ---------- Museum und Karte ---------- */
+.gemrow { display: flex; align-items: center; gap: 2vmin; width: 100%; box-sizing: border-box; }
+.gem-img { height: 5vmin; width: 5vmin; object-fit: contain; image-rendering: pixelated; }
+.gem-name { flex: 1; text-align: left; }
+.gem-price { font-size: 0.75em; color: #f0c870; }
+.mapgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vmin; margin-bottom: 1.4vmin; }
+.mapcell { position: relative; min-height: 9vmin; border-radius: 1vmin; display: flex; align-items: center; justify-content: center; }
+.mapcell.none { background: transparent; }
+.mapcell.seen { background: #5d7f48; border: 0.4vmin solid #3b2a1a; }
+.mapcell.fog { background: #3a2a1a; border: 0.4vmin dashed #6a5a48; color: #8a7a62; }
+.map-name { font-size: clamp(16px, 3.2vmin, 32px); font-weight: 800; }
+.map-x { position: absolute; right: 1vmin; top: 0; font-size: 4.4vmin; color: #d8493a; font-weight: 900; }
+.hintbox { background: #3a2a1a; border-radius: 1.2vmin; padding: 1.2vmin; margin-bottom: 1.4vmin; }
+.hint-line { font-size: clamp(16px, 3.2vmin, 32px); font-style: italic; }
+
+/* ---------- Vorrat ---------- */
+.chip.tap { cursor: pointer; pointer-events: auto; }
+.vorrat { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2vmin 2.4vmin; text-align: left; }
+.vrow { display: flex; justify-content: space-between; background: #3a2a1a; border-radius: 1.2vmin; padding: 1.2vmin 2vmin; font-size: clamp(18px, 3.8vmin, 38px); font-weight: 800; }
+.vrow.leer { color: #8a7a62; }
+.vnum { color: #f0c870; }
+.friend-line.wish { color: #f0c870; font-weight: 700; margin-top: 0.4vmin; }
+#ui-box .buch-body { max-height: 56vh; overflow: auto; }
+
+/* ---------- Schatzkarte ---------- */
+.mapwrap { position: relative; width: min(100%, 70vh); margin: 0 auto 1vmin; border: 0.6vmin solid #6b4a2a; border-radius: 0.8vmin; box-shadow: 0 0.6vmin 1.4vmin rgba(0,0,0,.5); }
+.mapimg { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.hotspot { position: absolute; cursor: pointer; }
+.mapnote { margin-bottom: 1vmin; color: #f0c870; font-style: normal; font-weight: 700; }
+#ui-box .buch-body { max-height: 70vh; }
+
+/* ---------- Nächstes Ziel ---------- */
+#goal { position: fixed; left: 2vmin; top: calc(1.6vmin + 6.4vmin); z-index: 5; font-size: clamp(15px, 2.9vmin, 29px); white-space: normal; max-width: 62vw; line-height: 1.2; background: rgba(60, 44, 20, 0.88); border-color: #e8c84a; }
+
+.todo-list { display: flex; flex-direction: column; gap: 1.2vmin; margin: 1vmin 0 2vmin; text-align: left; }
+.todo { background: #4a3322; border: 2px solid #8a6238; border-radius: 8px; padding: 1.4vmin 2vmin; }
+.todo.main { background: #5d7f3a; border-color: #fff6c0; }
+.todo-text { font-size: 3.4vmin; font-weight: 700; color: #fff6e0; }
+.todo-wo { font-size: 2.6vmin; color: #e8d8b8; margin-top: 0.4vmin; }
+.todo-tag { font-size: 2.4vmin; color: #fff6c0; margin-top: 0.4vmin; }

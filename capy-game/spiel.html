@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Kapibara-Abenteuer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage"><canvas id="game"></canvas></div>
+
+  <div id="goal" class="chip tap"><span id="goal-text">Ziel: ...</span></div>
+
+  <!-- Anzeige oben -->
+  <div id="hud">
+    <div class="chip"><img id="ic-heart" alt=""><span id="hud-family-text">Familie: 0 von 9</span></div>
+    <div class="chip"><img id="ic-fruit" alt=""><span id="hud-fruit-text">Vorrat: 0</span></div>
+    <div class="chip" id="hud-coins" style="display:none"><img id="ic-coin" alt=""><span id="hud-coins-text">Münzen: 0</span></div>
+    <div class="chip" id="hud-water" style="display:none"><img id="ic-water" alt=""><span id="hud-water-text">Wasser: 0</span></div>
+    <div class="spacer"></div>
+    <div class="chip"><span id="hud-day-text">Tag 1</span></div>
+    <button id="btn-buch" class="hudbtn" type="button">Buch</button>
+    <button id="btn-menu" class="hudbtn" type="button">Menü</button>
+  </div>
+  <div id="toast"></div>
+
+  <!-- Touch-Steuerung (nur iPad / Touch) -->
+  <div id="touch">
+    <div id="dpad">
+      <button type="button" data-dir="up" class="up"></button>
+      <button type="button" data-dir="left" class="left"></button>
+      <button type="button" data-dir="right" class="right"></button>
+      <button type="button" data-dir="down" class="down-btn"></button>
+    </div>
+    <button type="button" id="btn-action">Tun</button>
+  </div>
+  <div id="keyhint">Pfeiltasten: laufen · Leertaste: etwas tun · B: Buch · T: Aufgaben · Esc: Menü</div>
+
+  <!-- Textfenster -->
+  <div id="dialog" style="display:none">
+    <div id="dlg-name"><img id="dlg-icon" alt=""><span id="dlg-name-text"></span></div>
+    <div id="dlg-text"></div>
+    <div id="dlg-next"></div>
+    <div id="dlg-choices"></div>
+  </div>
+
+  <!-- Menü -->
+  <div id="menu" style="display:none">
+    <div id="menu-box">
+      <h1 id="menu-title">Menü</h1>
+      <div id="menu-list"></div>
+      <p id="menu-msg"></p>
+    </div>
+  </div>
+  <!-- Fenster über dem Spiel (Capy-Buch, Karte, Schule ...) -->
+  <div id="ui" style="display:none"><div id="ui-box"></div></div>
+  <input type="file" id="file" accept=".json,application/json" style="display:none">
+
+  <div id="fade" class="on"></div>
+  <div id="loading">Kapibara-Abenteuer wird geladen …</div>
+
+  <script src="js/profile.js"></script>
+  <script>if (!KG.Profile.get((/[?&]spieler=([\w-]+)/.exec(location.search) || [])[1])) location.replace("index.html");</script>
+  <script src="js/config.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/text.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/gfx.js"></script>
+  <script src="js/gfx2.js"></script>
+  <script src="js/gfx3.js"></script>
+  <script src="js/gfx4.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/areas.js"></script>
+  <script src="js/rooms.js"></script>
+  <script src="js/garden.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/social.js"></script>
+  <script src="js/family.js"></script>
+  <script src="js/museum.js"></script>
+  <script src="js/haus.js"></script>
+  <script src="js/buch.js"></script>
+  <script src="js/fragen.js"></script>
+  <script src="js/school.js"></script>
+  <script src="js/karten.js"></script>
+  <script src="js/karte.js"></script>
+  <script src="js/ziel.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

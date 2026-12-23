@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Kapibara-Abenteuer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #243d24; color: #fff6e0; font-family: "Trebuchet MS", "Nunito", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    h1 { text-align: center; font-size: clamp(30px, 6vmin, 64px); margin: 4vmin 0 1vmin; }
+    p.sub { text-align: center; font-size: clamp(18px, 3.2vmin, 32px); margin: 0 0 3vmin; opacity: .9; }
+    #liste { display: flex; flex-wrap: wrap; gap: 3vmin; justify-content: center; padding: 0 4vmin 2vmin; }
+    .karte { width: min(80vw, 340px); box-sizing: border-box; padding: 2.4vmin; text-align: center; background: #2a1e12; border: 0.8vmin solid #c8a060; box-shadow: inset 0 0 0 0.5vmin #6b4a2a; border-radius: 1.8vmin; }
+    .karte.zuletzt { border-color: #fff6c8; }
+    button { font: inherit; color: #fff6e0; cursor: pointer; border-radius: 1.2vmin; }
+    .los { display: block; width: 100%; font-weight: 800; font-size: clamp(26px, 5vmin, 50px); padding: 0.5em 0.4em; background: #4a6a3a; border: 0.6vmin solid #8ab04a; }
+    .los:hover, .los:focus { background: #5d7f48; outline: none; }
+    .los small { display: block; font-size: 0.45em; font-weight: 700; opacity: .85; }
+    .weg { margin-top: 1.6vmin; font-size: clamp(14px, 2.4vmin, 24px); padding: 0.3em 0.9em; background: transparent; border: 0.3vmin solid #8a6238; opacity: .85; }
+    .frage { font-size: clamp(18px, 3vmin, 30px); font-weight: 700; margin: 1.6vmin 0 1vmin; }
+    .ja { background: #8a4a38; border: 0.4vmin solid #d8493a; padding: 0.4em 1em; font-size: clamp(16px, 2.8vmin, 28px); font-weight: 800; margin: 0 0.5em; }
+    .nein { background: #4a6a3a; border: 0.4vmin solid #8ab04a; padding: 0.4em 1em; font-size: clamp(16px, 2.8vmin, 28px); font-weight: 800; margin: 0 0.5em; }
+    #neu { text-align: center; padding: 1vmin 4vmin 6vmin; }
+    #neu .neubtn { font-weight: 800; font-size: clamp(20px, 3.8vmin, 38px); padding: 0.5em 1.4em; background: #6b4a2a; border: 0.5vmin solid #c8a060; }
+    #neuform { display: none; justify-content: center; align-items: center; gap: 1.6vmin; flex-wrap: wrap; }
+    #neuform input { font: inherit; font-weight: 700; font-size: clamp(22px, 4.4vmin, 44px); padding: 0.3em 0.6em; width: min(60vw, 14em); border-radius: 1.2vmin; border: 0.5vmin solid #c8a060; background: #fff6e0; color: #2a1e12; }
+    #hinweis { text-align: center; font-size: clamp(14px, 2.4vmin, 24px); opacity: .8; padding: 0 4vmin 4vmin; }
+  </style>
+</head>
+<body>
+  <h1>Kapibara-Abenteuer</h1>
+  <p class="sub" id="sub">Wer spielt?</p>
+  <div id="liste"></div>
+  <div id="neu">
+    <button type="button" class="neubtn" id="neubtn">+ Neuer Spieler</button>
+    <form id="neuform" autocomplete="off">
+      <input id="name" type="text" maxlength="12" placeholder="Name" aria-label="Name">
+      <button type="submit" class="nein">Los geht's</button>
+      <button type="button" class="weg" id="abbruch">Abbrechen</button>
+    </form>
+  </div>
+  <div id="hinweis"></div>
+
+  <script src="js/profile.js"></script>
+  <script>
+    var P = KG.Profile, liste = document.getElementById('liste'), pending = null;
+    function render() {
+      var players = P.list(), last = P.last();
+      liste.innerHTML = '';
+      document.getElementById('sub').textContent = players.length ? 'Wer spielt?' : 'Lege den ersten Spieler an.';
+      players.forEach(function (p) {
+        var k = document.createElement('div'); k.className = 'karte' + (p.id === last ? ' zuletzt' : '');
+        var go = document.createElement('button'); go.type = 'button'; go.className = 'los';
+        go.textContent = p.name;
+        var sm = document.createElement('small'); sm.textContent = P.hasSave(p.id) ? 'Weiterspielen' : 'Neues Spiel'; go.appendChild(sm);
+        go.addEventListener('click', function () { P.setLast(p.id); location.href = 'spiel.html?spieler=' + encodeURIComponent(p.id); });
+        k.appendChild(go);
+        if (pending === p.id) {
+          var q = document.createElement('div'); q.className = 'frage'; q.textContent = 'Spieler und Spielstand wirklich löschen?'; k.appendChild(q);
+          var ja = document.createElement('button'); ja.type = 'button'; ja.className = 'ja'; ja.textContent = 'Ja, löschen';
+          ja.addEventListener('click', function () { P.remove(p.id); pending = null; render(); });
+          var no = document.createElement('button'); no.type = 'button'; no.className = 'nein'; no.textContent = 'Nein';
+          no.addEventListener('click', function () { pending = null; render(); });
+          k.appendChild(ja); k.appendChild(no);
+        } else {
+          var del = document.createElement('button'); del.type = 'button'; del.className = 'weg'; del.textContent = 'Löschen';
+          del.addEventListener('click', function () { pending = p.id; render(); });
+          k.appendChild(del);
+        }
+        liste.appendChild(k);
+      });
+      document.getElementById('hinweis').textContent = P.works() ? '' : 'Dieser Browser kann den Spielstand nicht speichern. Bitte nutze im Spiel die Sicherungsdatei.';
+    }
+    var form = document.getElementById('neuform'), btn = document.getElementById('neubtn'), inp = document.getElementById('name');
+    btn.addEventListener('click', function () { btn.style.display = 'none'; form.style.display = 'flex'; inp.value = ''; inp.focus(); });
+    document.getElementById('abbruch').addEventListener('click', function () { form.style.display = 'none'; btn.style.display = ''; });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var n = inp.value.trim(); if (!n) { inp.focus(); return; }
+      var p = P.add(n); location.href = 'spiel.html?spieler=' + encodeURIComponent(p.id);
+    });
+    render();
+  </script>
+</body>
+</html>
