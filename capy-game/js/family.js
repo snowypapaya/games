@@ -84,8 +84,8 @@
       if (has('opa', s)) r.opa = o('done');
       else if (!has('mama', s)) r.opa = o('hidden');
       else if (!fl.sumpfOpen && !q.hintOpa) r.opa = o('todo', s.friends.fina.h >= 2 ? 'Frag Fina nach Opa. Sie hat ihn gesehen.' : 'Hilf Fina weiter. Sie weiß etwas über Opa.', 'Fina steht auf dem Dorfplatz. Sie braucht 2 Herzen.');
-      else if (!fl.sumpfOpen) r.opa = o('sleep', 'Geh schlafen. Morgen ist im Sumpf etwas los.', 'Fina hat den Weg zum Sumpf gezeigt.', 'Das war ein langer Tag.');
-      else if (!q.opa) r.opa = o('todo', 'Such Opa im Sumpf.', 'Der Pfad beginnt auf der Farm, links unten.');
+      else if (!fl.sumpfOpen) r.opa = o('sleep', 'Geh schlafen. Morgen ist im Sumpf etwas los.', 'Dann erscheint auf der Farm ein Pfad zum Sumpf.', 'Das war ein langer Tag.');
+      else if (!q.opa) r.opa = o('todo', 'Such Opa im Sumpf.', 'Geh auf der Farm zum Fluss (links). Daneben führt ein Pfad nach unten.');
       else if (q.opa === 'run') { n = got(s, KG.OPA_ITEMS); r.opa = o('todo', n < 4 ? 'Finde Sumpf-Dinge für Opa: ' + n + ' von 4.' : 'Bring die Sumpf-Dinge zu Opa.', 'Eine Alge, Schilf, eine Seerose, ein Frosch.'); }
       else if (q.opa === 'rest') r.opa = s.day <= q.opaDay ? o('sleep', 'Opa ruht sich aus. Geh schlafen.', 'Morgen hat Opa eine neue Aufgabe.', 'Opa braucht Ruhe.') : o('todo', 'Sprich mit Opa im Sumpf.', 'Er hat eine neue Aufgabe.');
       else { n = got(s, KG.OPA_PERLEN); r.opa = o('todo', n < 3 ? 'Tauch nach Perlen: ' + n + ' von 3.' : 'Bring die Perlen zu Opa.', 'Schwimm in die Teiche. Es glitzert!'); }
@@ -106,7 +106,7 @@
     morning: function (s) {
       var lines = [], fl = s.flags, hearts = KG.Social.totalHearts(s);
       if (hearts >= 2 && !fl.mamaHere) { fl.mamaHere = true; lines.push('Schau mal im Dorf!', 'Unter dem alten Baum sitzt jemand.'); }
-      if (has('mama', s) && s.quests.hintOpa && !fl.sumpfOpen) { fl.sumpfOpen = true; lines.push('Am Fluss ist ein neuer Pfad!', 'Im Sumpf raschelt es.'); }
+      if (has('mama', s) && s.quests.hintOpa && !fl.sumpfOpen) { fl.sumpfOpen = true; lines.push('Am Fluss ist ein neuer Pfad!', 'Er führt auf der Farm nach unten.', 'Im Sumpf raschelt es.'); }
       if (KG.Family.stage(s) >= 2 && !fl.sinaHere) { fl.sinaHere = true; lines.push('Im Museum ist Besuch gekommen.'); }
       return lines;
     },

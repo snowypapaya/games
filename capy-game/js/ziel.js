@@ -47,7 +47,8 @@
       if (!s.visited.dorf) return g('dorf', 'Geh ins Dorf. Dort wohnen Freunde.', 'Der Weg führt vom Stall nach unten.');
       var anyAsked = KG.FRIEND_ORDER.some(function (id) { return s.friends[id].asked || s.friends[id].h > 0; });
       if (!anyAsked) return g('meet', 'Sprich mit Fina, Hanni oder Otto.', 'Die Kinder stehen auf dem Dorfplatz.');
-      if (KG.Family.museumOpen(s) && !fl.igelMet) return g('museum0', 'Besuch das Museum. Herr Igel hat dich eingeladen.', 'Das Haus rechts oben im Dorf.');
+      var famBusy = (function () { var x = KG.Family.steps(s); return ['mama', 'opa', 'schwester'].some(function (id) { return x[id] && (x[id].status === 'todo' || x[id].status === 'sleep'); }); })();
+      if (KG.Family.museumOpen(s) && !fl.igelMet && !famBusy) return g('museum0', 'Besuch das Museum. Herr Igel hat dich eingeladen.', 'Das Haus rechts oben im Dorf.');
       // 3. Familie: der erste Schritt, der noch nicht fertig ist (auch "Geh schlafen")
       var steps = KG.Family.steps(s), fam = null;
       ['mama', 'opa', 'schwester'].forEach(function (id) {

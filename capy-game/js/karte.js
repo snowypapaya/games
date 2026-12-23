@@ -87,7 +87,6 @@
     [[17, 56], [38, 40], [54, 56], [36, 72]].forEach(function (c) { p.rect(c[0], c[1], 1, 5, '#6a8a3a'); p.rect(c[0] + 2, c[1] + 1, 1, 4, '#6a8a3a'); p.rect(c[0] - 1, c[1] - 1, 2, 3, '#8a5a30'); });
     // Wege
     dashed(p, 108, 54, 108, 70, '#8a6a3a'); dashed(p, 108, 70, 100, 76, '#8a6a3a');
-    if (s.flags.sumpfOpen) dashed(p, 70, 44, 52, 48, '#8a6a3a');
     dashed(p, 92, 80, 96, 80, '#8a6a3a'); dashed(p, 136, 80, 142, 80, '#8a6a3a'); dashed(p, 96, 106, 92, 106, '#8a6a3a');
     // Gebäude im Dorf (nur wenn das Dorf schon bekannt ist)
     blit(p, house(18, 15, P.roof, '#c8aa7c'), REG.schule[0], REG.schule[1]);
@@ -97,6 +96,7 @@
     ['schule', 'museum', 'laden'].forEach(function (id) { if (!v[id]) fog(p, REG[id], ''); });
     if (!v.dorf) fog(p, [REG.dorf[0], REG.dorf[1], REG.dorf[2], REG.dorf[3]], 'DORF');
     if (!v.sumpf) fog(p, REG.sumpf, 'SUMPF');
+    if (s.flags.sumpfOpen) dashed(p, 70, 44, 52, 48, '#8a3a1a');   // Pfad zum Sumpf bleibt über dem Nebel sichtbar
     // Namen
     function name(t, cx, y) { T0(p, cx - Math.floor(KG.Pixfont.width(t) / 2), y, t, '#4a3320'); }
     name('FARM', 110, 55 - 4); name('FLUSS', 67, 61);
@@ -128,7 +128,7 @@
         Object.keys(REG).forEach(function (id) {
           var r = REG[id], hs = UI.el('div', 'hotspot');
           hs.style.left = (r[0] / W * 100) + '%'; hs.style.top = (r[1] / H * 100) + '%'; hs.style.width = (r[2] / W * 100) + '%'; hs.style.height = (r[3] / H * 100) + '%';
-          hs.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); note.textContent = s.visited[id] ? NOTE[id] : 'Dort warst du noch nicht.'; });
+          hs.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); note.textContent = s.visited[id] ? NOTE[id] : (id === 'sumpf' && s.flags.sumpfOpen ? 'Der Pfad beginnt auf der Farm neben dem Fluss und führt nach unten.' : 'Dort warst du noch nicht.'); });
           wrap.appendChild(hs);
         });
         el.appendChild(wrap); el.appendChild(note);

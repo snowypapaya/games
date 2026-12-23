@@ -100,6 +100,11 @@
       // Pfad zum Sumpf (erst offen, wenn Mama davon erzählt hat)
       if (state.flags.sumpfOpen) {
         fillRect(w, 'p', 7, 16, 8, 29);
+        // Pfad freiräumen: Büsche und Steine, die zufällig darauf stehen, werden entfernt
+        function onPath(o) { var tx = Math.floor(o.x / T), ty = Math.floor((o.y - 1) / T); return tx >= 7 && tx <= 8 && ty >= 16 && ty <= 29; }
+        w.objs = w.objs.filter(function (o) { return !(o.kind !== 'sign' && o.kind !== 'deco' && onPath(o)); });
+        w.decor = w.decor.filter(function (o) { return !onPath(o); });
+        for (y = 16; y <= 28; y++) for (x = 7; x <= 8; x++) { w.solid[y * W + x] = false; delete w.occupied[y * W + x]; }
         w.add({ kind: 'deco', spr: 'wegweiserSumpf', x: 9 * T + 8, y: 18 * T }); w.block(9, 17); w.setInter(9, 17, { type: 'sign', id: 'wegweiserSumpf' });
         w.addExit(7, 29, 8, 29, 'sumpf', 13 * T + 8, 17 * T, 'up');
       }
