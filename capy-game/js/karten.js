@@ -65,6 +65,19 @@
   }
   function G() { return KG.Game; }
   function cards() { var s = G().state; if (!s.cards) s.cards = {}; return s.cards; }
+  function albumTabs(el, state, ai) {
+    var atabs = UI.el('div', 'tabs albums');
+    KG.ALBUMS.forEach(function (a, i) {
+      var open = KG.Karten.unlocked(state, i);
+      if (!open && i > 0 && !KG.Karten.unlocked(state, i - 1)) return;   // nur das nächste, noch gesperrte Land zeigen
+      atabs.appendChild(UI.button(open ? a.flag + ' ' + a.name : '\ud83d\udd12', 'tab' + (i === ai ? ' sel' : '') + (open ? '' : ' leer'), function () {
+        if (!open) { KG.Karten.hint = 'Fülle zuerst das Album ' + KG.ALBUMS[i - 1].name + '!'; } else { KG.Karten.hint = ''; KG.Karten.album = i; }
+        UI.rerender();
+      }));
+    });
+    el.appendChild(atabs);
+    if (KG.Karten.hint) el.appendChild(UI.el('p', 'buch-sub', KG.Karten.hint));
+  }
   KG.Karten = {
     owned: function (state, alb) { var n = 0, c = state.cards || {}; (alb ? alb.cards : KG.CARDS).forEach(function (d) { if (c[d.id]) n++; }); return n; },
     complete: function (state, alb) { return KG.Karten.owned(state, alb) >= alb.cards.length; },
@@ -102,21 +115,11 @@
             tabs.appendChild(UI.button(id === 'me' ? 'Meine' : T2.first(id), 'tab' + ((KG.Karten.view || 'me') === id ? ' sel' : ''), function () { KG.Karten.view = id; UI.rerender(); }));
           });
           el.appendChild(tabs);
-          if (KG.Karten.view && KG.Karten.view !== 'me') { T2.renderPage(el, KG.Karten.view, state); return; }
+          if (KG.Karten.view && KG.Karten.view !== 'me') { albumTabs(el, state, KG.Karten.current(state)); T2.renderPage(el, KG.Karten.view, state); return; }
         }
         var ai = KG.Karten.current(state), alb = KG.ALBUMS[ai];
         el.appendChild(UI.el('p', 'buch-sub', '★ Ein Stern heißt: Du darfst, aber du musst nicht. Karten sammeln macht Spaß!'));
-        var atabs = UI.el('div', 'tabs albums');
-        KG.ALBUMS.forEach(function (a, i) {
-          var open = KG.Karten.unlocked(state, i);
-          if (!open && i > 0 && !KG.Karten.unlocked(state, i - 1)) return;   // nur das nächste, noch gesperrte Land zeigen
-          atabs.appendChild(UI.button(open ? a.flag + ' ' + a.name : '\ud83d\udd12', 'tab' + (i === ai ? ' sel' : '') + (open ? '' : ' leer'), function () {
-            if (!open) { KG.Karten.hint = 'Fülle zuerst das Album ' + KG.ALBUMS[i - 1].name + '!'; } else { KG.Karten.hint = ''; KG.Karten.album = i; }
-            UI.rerender();
-          }));
-        });
-        el.appendChild(atabs);
-        if (KG.Karten.hint) el.appendChild(UI.el('p', 'buch-sub', KG.Karten.hint));
+        albumTabs(el, state, ai);
         var have = state.cards || {}, n = KG.Karten.owned(state, alb), done = ai === 0 ? !!state.pokal : !!(state.albumDone && state.albumDone[alb.id]);
         el.appendChild(UI.el('p', 'buch-sub', alb.flag + ' ' + alb.name + ': ' + n + ' von ' + alb.cards.length + (done ? '  -  Album geschafft!' : '')));
         var grid = UI.el('div', 'grid4');
