@@ -180,6 +180,31 @@
     return c.toDataURL();
   }
 
+  // ---- Tageszeit-Uhr für oben im Bild: Zeiger zeigt die Uhrzeit, farbiger Rand zeigt Tag, Abend und Nacht ----
+  // clock 0..1 -> Uhrzeit: 0 = 7:00, 0.5 = 17:00 (Abend beginnt), 0.9 = 21:00 (ganz dunkel), 1 = 22:00
+  function dayMinutes(c) {
+    var hrs = c <= 0.5 ? 7 + c / 0.5 * 10 : c <= 0.9 ? 17 + (c - 0.5) / 0.4 * 4 : 21 + (c - 0.9) / 0.1;
+    return Math.round(hrs * 12) * 5;   // auf 5 Minuten gerundet
+  }
+  function dayClock(c) {
+    var S = 96, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    var g = cv.getContext('2d'), cx = S / 2, cy = S / 2, i, mins = dayMinutes(c), h = Math.floor(mins / 60), m = mins % 60;
+    function ang(hour) { return (hour % 12) / 12 * Math.PI * 2 - Math.PI / 2; }
+    g.fillStyle = '#1c1208'; g.beginPath(); g.arc(cx, cy, 47, 0, 7); g.fill();
+    // Rand: Tag (7 bis 17 Uhr) gelb, Abend (17 bis 19) orange, Nacht (19 bis 7) dunkelblau
+    [[7, 17, '#f2d24a'], [17, 19, '#e8803a'], [19, 31, '#34406e']].forEach(function (a) {
+      g.strokeStyle = a[2]; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy, 41, ang(a[0]), ang(a[0]) + (a[1] - a[0]) / 12 * Math.PI * 2); g.stroke();
+    });
+    g.fillStyle = '#fffbe8'; g.beginPath(); g.arc(cx, cy, 36, 0, 7); g.fill();
+    g.strokeStyle = '#1c1208'; g.lineCap = 'round';
+    for (i = 0; i < 12; i++) { var a = i * Math.PI / 6; g.lineWidth = i % 3 === 0 ? 3 : 1.5; g.beginPath(); g.moveTo(cx + Math.sin(a) * 28, cy - Math.cos(a) * 28); g.lineTo(cx + Math.sin(a) * 34, cy - Math.cos(a) * 34); g.stroke(); }
+    var ma = m * 6 * Math.PI / 180, ha = ((h % 12) * 30 + m * 0.5) * Math.PI / 180;
+    g.strokeStyle = '#1d3f8a'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(ha) * 17, cy - Math.cos(ha) * 17); g.stroke();
+    g.strokeStyle = '#d8301f'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(ma) * 26, cy - Math.cos(ma) * 26); g.stroke();
+    g.fillStyle = '#1c1208'; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill();
+    return cv.toDataURL();
+  }
+
   function init() {
     var spr = KG.spr;
     spr.tafel = tafel(); spr.fenster = fenster(); spr.regal = regal(3); spr.regal2 = regal(9); spr.pult = pult(); spr.pflanze = pflanze();
@@ -191,5 +216,5 @@
     KG.Text.addSpeaker('eule', { name: 'Frau Eule', cls: 'sp-npc', icon: 'eule' });
     KG.Text.addSpeaker('dachs', { name: 'Frau Dachs', cls: 'sp-npc', icon: 'dachs' });
   }
-  KG.Gfx3 = { init: init, capyBust: capyBust, clock: clock, pokal: pokal };
+  KG.Gfx3 = { init: init, capyBust: capyBust, clock: clock, dayClock: dayClock, dayMinutes: dayMinutes, pokal: pokal };
 })();

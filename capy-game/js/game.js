@@ -22,7 +22,7 @@
       plots: Garden.newPlots(), trees: KG.FRUIT_TREES.map(function () { return true; }),
       surprises: [], surpriseCount: 0, found: [], flags: {},
       friends: friends, items: {}, familyFound: [], visited: { farm: true }, quests: {},
-      cards: {}, school: { good: {}, done: 0 }, pokal: false, gems: {}, museumOpen: false, deko: {}
+      cards: {}, school: { good: {}, done: 0 }, pokal: false, gems: {}, museumOpen: false, deko: {}, clock: 0
     };
   }
   function newState() {
@@ -37,6 +37,17 @@
     while (s.plots.length < d.plots.length) s.plots.push(d.plots[s.plots.length]);
     while (s.trees.length < d.trees.length) s.trees.push(true);
     if (!s.visited.farm) s.visited.farm = true;
+    // Alte Spielstände: die Ruhetage bei Mama, Opa und Sina gibt es nicht mehr
+    var q = s.quests, fl = s.flags;
+    if (q.mama === 'rest') q.mama = 'search';
+    if (q.opa === 'rest') q.opa = 'perlen';
+    if (q.schwester === 'rest') { q.schwester = 'raetsel'; q.sinaR = 0; }
+    // Alte Spielstände mit Münzen: Erklärung und Kartenladen sind schon da
+    if (!fl.storyV2) {   // nur einmal, beim ersten Laden nach dem Umbau
+      fl.storyV2 = true;
+      if (fl.ladenMet || fl.coinsSeen || s.coins > 0 || (s.school && s.school.done > 0)) { fl.muenzenErklaert = true; fl.ladenOpen = true; }
+    }
+    if (typeof s.clock !== 'number') s.clock = 0;
     return s;
   }
   function addSurprise(s) {
@@ -63,15 +74,43 @@
   }
 
   // ------------------------------------------------------------------ Anzeige oben
+  // Tageszeit als Symbol (Sonne, Abendsonne, Mond), kleine SVG-Bilder
+  function svg(body) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' + body + '</svg>'); }
+  var RAYS = [0, 45, 90, 135, 180, 225, 270, 315].map(function (a) { return '<rect x="14.5" y="1.5" width="3" height="6" rx="1.5" fill="#f4c43a" transform="rotate(' + a + ' 16 16)"/>'; }).join('');
+  var DAYIC = {
+    Morgen: svg(RAYS + '<circle cx="16" cy="16" r="7" fill="#ffd95a" stroke="#c8962a" stroke-width="1.5"/>'),
+    Tag: svg(RAYS + '<circle cx="16" cy="16" r="7" fill="#ffd95a" stroke="#c8962a" stroke-width="1.5"/>'),
+    Abend: svg('<circle cx="16" cy="20" r="8" fill="#f08a3a" stroke="#b8501e" stroke-width="1.5"/><rect x="0" y="20" width="32" height="12" fill="#3b2a3a"/><rect x="2" y="21" width="28" height="2.5" rx="1.2" fill="#f4b46a"/><rect x="6" y="26" width="20" height="2.5" rx="1.2" fill="#f08a3a"/>'),
+    Nacht: svg('<path d="M21 4a12 12 0 1 0 7 20A10 10 0 0 1 21 4z" fill="#f4eac0" stroke="#b8a860" stroke-width="1.5"/><circle cx="26" cy="7" r="1.3" fill="#f4eac0"/><circle cx="29" cy="14" r="1" fill="#f4eac0"/>')
+  };
   function updateHud() {
     el.family.textContent = 'Familie: ' + state.familyFound.length + ' von ' + KG.FAMILY_TOTAL;
-    el.coinsText.textContent = 'Münzen: ' + state.coins;
+    el.coinsText.textContent = String(state.coins);
     el.coinsChip.style.display = (state.coins > 0 || state.flags.coinsSeen) ? 'flex' : 'none';
-    el.fruit.textContent = 'Vorrat: ' + state.fruits;
+    el.fruit.textContent = '';
+    var any = false;
+    KG.FOOD_ORDER.forEach(function (k) {
+      var n = state.fruitTypes[k] || 0; if (!n) return; any = true;
+      var c = document.createElement('span'); c.className = 'vchip';
+      var im = document.createElement('img'); im.src = KG.spr.icons['food_' + k]; im.alt = KG.FOOD[k][1]; c.appendChild(im);
+      c.appendChild(document.createTextNode(String(n))); el.fruit.appendChild(c);
+    });
+    if (!any) el.fruit.textContent = 'Vorrat: leer';
     if (KG.Ziel) KG.Ziel.refresh(state);
-    el.day.textContent = 'Tag ' + state.day;
-    el.waterText.textContent = 'Wasser: ' + state.water;
+    var ph = KG.Tag ? KG.Tag.phase(state) : 'Tag';
+    drawDayClock();
+    el.waterText.textContent = String(state.water);
     el.waterChip.style.display = state.water > 0 ? 'flex' : 'none';
+  }
+  // Uhr oben: zeigt die Tageszeit (Zeiger + Zahl); der farbige Rand zeigt, wann es Abend und dunkel wird
+  var lastClockMin = -1;
+  function drawDayClock() {
+    var mins = KG.Gfx3.dayMinutes(state.clock || 0), ph = KG.Tag ? KG.Tag.phase(state) : 'Tag';
+    lastClockMin = mins;
+    el.dayImg.src = KG.Gfx3.dayClock(state.clock || 0);
+    var hh = Math.floor(mins / 60), mm = mins % 60, t = hh + ':' + (mm < 10 ? '0' : '') + mm;
+    el.dayImg.alt = el.dayImg.title = 'Tag ' + state.day + ' · ' + t + ' Uhr · ' + ph;
+    if (el.dayText) el.dayText.textContent = 'Tag ' + state.day + ' · ' + t;
   }
   var toastTimer = null;
   function toast(text) {
@@ -126,6 +165,10 @@
   }
 
   function act() {
+    if (KG.Perlen && KG.Perlen.active(state) && state.area === 'sumpf' && player.swim) {   // im Teich tauchen: Opas Perlen
+      var tt0 = currentTarget();
+      if (!tt0 || tt0.type === 'water') { KG.Perlen.dive(Math.floor(player.x / T), Math.floor((player.y - 3) / T)); return; }
+    }
     var t = currentTarget(); if (!t) return;
     if (t.type === 'water') {
       if (state.water >= Garden.WATER_MAX) { toast('Der Eimer ist schon voll.'); return; }
@@ -166,6 +209,7 @@
   // ------------------------------------------------------------------ Orte wechseln
   var groundCache = {};
   function ensureGround(id) { if (!groundCache[id]) groundCache[id] = KG.Gfx.buildGround(World); }
+  function forgetGround(id) { delete groundCache[id]; }   // Boden neu zeichnen (z. B. wenn ein neuer Weg dazukommt)
   // Gleicher Ort, neu aufbauen (z. B. wenn jemand eingezogen ist oder ein Fundstück erscheint)
   function refresh() { World.load(state.area, state); ensureGround(state.area); }
   function enterArea(id, x, y, dir) {
@@ -206,7 +250,7 @@
     busy = true; Input.releaseAll();
     el.fade.className = 'on';
     setTimeout(function () {
-      state.day++; state.flags.slept = true;
+      state.day++; state.flags.slept = true; state.clock = 0;
       Garden.night(state);
       state.trees = state.trees.map(function () { return true; });
       var def = addSurprise(state);
@@ -217,6 +261,11 @@
         var lines = [['schildi', Story.MORNING[0]], ['schildi', Story.MORNING[1].replace('{tag}', state.day)]];
         if (def) lines.push(['schildi', def.neu]);
         if (KG.Family) KG.Family.morning(state).forEach(function (t) { lines.push(['schildi', t]); });
+        if (state.flags.muenzenErklaert && !state.flags.ladenOpen) {   // der Kartenladen macht über Nacht auf
+          state.flags.ladenOpen = true; forgetGround('dorf');
+          lines.push(['schildi', 'Im Dorf steht ein neues Haus!'], ['schildi', 'Der Kartenladen hat aufgemacht.'], ['schildi', 'Frau Dachs wartet dort auf dich.']);
+        }
+        if (KG.Markt && KG.Markt.isDay(state)) lines.push(['schildi', 'Heute ist Markttag im Dorf!'], ['schildi', 'Frau Maus kauft dein Gemüse.']);
         saveNow(); refresh();
         var zz = KG.Ziel ? KG.Ziel.current(state) : null;
         if (zz) { lines.push(['schildi', 'Dein Ziel:']); lines.push(['schildi', zz.text]); state.flags.goalSeen = zz.id; }
@@ -250,12 +299,12 @@
     if (!v.x && !v.y) { player.moving = false; player.anim = 0; return; }
     if (f) player.dir = f;
     player.swim = World.groundAt(Math.floor(player.x / T), Math.floor((player.y - 3) / T)) === 's';
-    var len = Math.sqrt(v.x * v.x + v.y * v.y), step = SPEED * (player.swim ? 0.7 : 1) * dt;
+    var len = Math.sqrt(v.x * v.x + v.y * v.y), step = SPEED * (player.swim ? 0.7 : 1) * (Input.dash() ? 1.6 : 1) * dt;
     var dx = v.x / len * step, dy = v.y / len * step;
     if (dx && !blocked(player.x + dx, player.y)) player.x += dx;
     if (dy && !blocked(player.x, player.y + dy)) player.y += dy;
     else if (dy && !dx) doorAssist(dy, step);
-    player.moving = true; player.anim += dt; if (KG.Audio) KG.Audio.stepTick(dt, player.swim);
+    player.moving = true; player.anim += dt * (Input.dash() ? 1.5 : 1); if (KG.Audio) KG.Audio.stepTick(dt, player.swim);
   }
 
   // ------------------------------------------------------------------ Menü
@@ -420,6 +469,10 @@
         s = objSprite(it.o);
         if (s) {
           var bob = 0;
+          if (it.o.kind === 'pickup') {   // Fundstücke haben einen weichen, pulsierenden Lichtkreis: so findet man sie leichter
+            var pul = 0.35 + 0.25 * Math.sin(time * 4); g.save(); g.globalAlpha = pul; g.fillStyle = '#fff2a0';
+            g.beginPath(); g.ellipse(Math.round(it.o.x - cam.x), Math.round(it.o.y - cam.y) - 2, 9, 5, 0, 0, 6.3); g.fill(); g.restore();
+          }
           if (it.o.kind === 'npc') bob = (Math.floor(time * 1.6 + (it.o.phase || 0)) % 2 === 0) ? 0 : -1;
           var dx = Math.round(it.o.x - s.ax - cam.x), dy = Math.round(it.o.y - s.ay - cam.y) + bob;
           g.drawImage(s.c, dx, dy);
@@ -428,6 +481,7 @@
         }
       }
     }
+    if (KG.Tag) KG.Tag.draw(g, state, state.area, lw, lh, cam, World.objs, time);
     if (!Text.isActive() && !menuOpen && !busy) drawTarget(g);
   }
 
@@ -447,7 +501,13 @@
     move(dt);
     var ex = World.exitAt(Math.floor(player.x / T), Math.floor((player.y - 3) / T), state);
     if (ex) { enterArea(ex.to, ex.x, ex.y, ex.dir); return; }
+    var zn = World.zoneAt(Math.floor(player.x / T), Math.floor((player.y - 3) / T)); if (zn) { zn.fn(player, state); if (Text.isActive()) return; }
+    if (KG.Tag && state.flags.intro) {
+      var ph = state.area, changed = KG.Tag.tick(state, dt, ph);
+      if (changed) updateHud(); else if (KG.Gfx3.dayMinutes(state.clock || 0) !== lastClockMin) drawDayClock();
+    }
     if (KG.Ziel && state.flags.intro) { var before = Text.isActive(); KG.Ziel.idle(state, sayLines); if (!before && Text.isActive()) return; }
+    if (KG.Tag && state.flags.intro && KG.Tag.idle(state, state.area, sayLines)) return;
     if (Input.takeBook()) { KG.Buch.open(); return; }
     if (Input.takeMap() && KG.Karte) { KG.Karte.open(); return; }
     if (Input.takeTodo() && KG.Aufgaben) { KG.Aufgaben.open(); return; }
@@ -469,7 +529,7 @@
   function boot() {
     canvas = document.getElementById('game'); ctx = canvas.getContext('2d');
     ['family', 'fruit', 'day', 'toast', 'fade', 'menu', 'file'].forEach(function (k) { el[k] = document.getElementById(k === 'family' || k === 'fruit' || k === 'day' ? 'hud-' + k + '-text' : k); });
-    el.waterChip = document.getElementById('hud-water'); el.waterText = document.getElementById('hud-water-text');
+    el.dayImg = document.getElementById('ic-day'); el.dayText = document.getElementById('hud-day-text'); el.waterChip = document.getElementById('hud-water'); el.waterText = document.getElementById('hud-water-text');
     el.menuTitle = document.getElementById('menu-title'); el.menuList = document.getElementById('menu-list'); el.menuMsg = document.getElementById('menu-msg');
     KG.Gfx.init();
     el.coinsChip = document.getElementById('hud-coins'); el.coinsText = document.getElementById('hud-coins-text');
@@ -515,7 +575,7 @@
 
   KG.Game = {
     boot: boot, say: sayLines, schildi: schildi, toast: toast, refresh: refresh, updateHud: updateHud, enterArea: enterArea,
-    takeFruits: takeFruits, takeAnyFruits: takeAnyFruits, ensureGround: ensureGround, addCoins: addCoins, hint: hint,
+    takeFruits: takeFruits, takeAnyFruits: takeAnyFruits, ensureGround: ensureGround, forgetGround: forgetGround, addCoins: addCoins, hint: hint,
     // für Tests
     get state() { return state; }, player: player, act: act, update: update, draw: draw, sleep: sleep, currentTarget: currentTarget,
     set time(v) { time = v; }, get busy() { return busy; }, saveNow: saveNow, openMenu: openMenu, resize: resize

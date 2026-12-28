@@ -8,7 +8,7 @@
 
   var world = KG.World = {
     areaId: null, W: 1, H: 1, PX_W: 16, PX_H: 16, bg: '#243d24',
-    ground: [], solid: [], objs: [], decor: [], inter: {}, occupied: {}, exits: [],
+    ground: [], solid: [], objs: [], decor: [], inter: {}, occupied: {}, exits: [], zones: [],
     plots: [], plotIndex: {}, trees: [],
     spawn: { x: 0, y: 0, dir: 'down' },
     // Beet-Reihen der Farm: y-Kachel und Pflanze, 6 Beete pro Reihe
@@ -39,6 +39,12 @@
     addExit: function (x0, y0, x1, y1, to, x, y, dir, cond) {
       world.exits.push({ x0: x0, y0: y0, x1: x1, y1: y1, to: to, x: x, y: y, dir: dir, cond: cond || null });
     },
+    // Zone, in der etwas passiert (z. B. Verkäufer ruft "nicht hinter den Tresen"): Kacheln x0..x1, y0..y1, fn = was passieren soll
+    addZone: function (x0, y0, x1, y1, fn) { world.zones.push({ x0: x0, y0: y0, x1: x1, y1: y1, fn: fn }); },
+    zoneAt: function (tx, ty) {
+      for (var i = 0; i < world.zones.length; i++) { var z = world.zones[i]; if (tx >= z.x0 && tx <= z.x1 && ty >= z.y0 && ty <= z.y1) return z; }
+      return null;
+    },
     exitAt: function (tx, ty, state) {
       for (var i = 0; i < world.exits.length; i++) {
         var e = world.exits[i];
@@ -51,7 +57,7 @@
       var A = KG.Areas[id], x, y;
       world.areaId = id; world.W = A.W; world.H = A.H; world.PX_W = A.W * T; world.PX_H = A.H * T; world.bg = A.bg || '#243d24';
       world.ground = []; world.solid = new Array(A.W * A.H).fill(false);
-      world.objs = []; world.decor = []; world.inter = {}; world.occupied = {}; world.exits = [];
+      world.objs = []; world.decor = []; world.inter = {}; world.occupied = {}; world.exits = []; world.zones = [];
       world.plots = []; world.plotIndex = {}; world.trees = [];
       world.spawn = { x: A.W * T / 2, y: A.H * T / 2, dir: 'down' };
       for (y = 0; y < A.H; y++) {

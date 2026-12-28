@@ -15,8 +15,10 @@
         KG.FOOD_ORDER.forEach(function (k) {
           var n = state.fruitTypes[k] || 0; total += n;
           var row = UI.el('div', 'vrow' + (n ? '' : ' leer'));
+          var im = UI.img(KG.spr.icons['food_' + k], 'vimg'); if (!n) im.className = 'vimg leer';
+          row.appendChild(im);
           row.appendChild(UI.el('span', 'vname', KG.FOOD[k][1]));
-          row.appendChild(UI.el('span', 'vnum', String(n)));
+          row.appendChild(UI.el('span', 'vnum', '× ' + n));
           list.appendChild(row);
         });
         el.appendChild(UI.el('p', 'buch-sub', 'Dein Vorrat: ' + total + ' Stück'));
@@ -55,6 +57,7 @@
           var info = UI.el('div', 'friend-info');
           info.appendChild(UI.el('div', 'friend-name', F.name));
           info.appendChild(UI.el('div', 'friend-line', 'Mag gern: ' + F.food + '  -  Hobby: ' + F.hobby));
+          if (state.flags.ladenOpen) info.appendChild(UI.el('div', 'friend-line', '★ Kartentausch: ab ' + KG.TRADE_HEARTS + ' Herzen' + (st.h >= KG.TRADE_HEARTS ? ' (geht!)' : '')));
           var hearts = UI.el('div', 'hearts');
           for (var i = 0; i < 3; i++) hearts.appendChild(UI.img(i < st.h ? KG.spr.icons.heart : KG.spr.icons.heartEmpty, 'heart'));
           info.appendChild(hearts);
@@ -78,19 +81,20 @@
     open: function (id) {
       if (id) for (var i = 0; i < pages.length; i++) if (pages[i].id === id) current = i;
       if (current >= pages.length) current = 0;
+      if (pages[current].show && !pages[current].show(KG.Game.state)) current = 0;
       UI.open({
         render: function (el) {
           var state = KG.Game.state;
           el.appendChild(UI.el('h1', null, 'Capy-Buch'));
           var tabs = UI.el('div', 'tabs');
-          pages.forEach(function (p, i) { tabs.appendChild(UI.button(p.name, 'tab' + (i === current ? ' sel' : ''), function () { current = i; UI.rerender(); })); });
+          pages.forEach(function (p, i) { if (p.show && !p.show(state)) return; tabs.appendChild(UI.button(p.name, 'tab' + (i === current ? ' sel' : ''), function () { current = i; UI.rerender(); })); });
           el.appendChild(tabs);
           var body = UI.el('div', 'buch-body'); pages[current].render(body, state); el.appendChild(body);
           el.appendChild(UI.button('Zumachen', 'zu', function () { UI.close(); }));
         },
         onAction: function () { var pg = pages[current]; if (pg.action) { pg.action(KG.Game.state); UI.rerender(); } else UI.close(); },
         onNav: function (dx, dy) {
-          if (dy) { var bb = document.querySelector('#ui-box .buch-body'); if (bb) bb.scrollTop += dy * 120; } if (dx) { current = (current + (dx > 0 ? 1 : pages.length - 1)) % pages.length; UI.rerender(); } }
+          if (dy) { var bb = document.querySelector('#ui-box .buch-body'); if (bb) bb.scrollTop += dy * 120; } if (dx) { var st = KG.Game.state, k = 0; do { current = (current + (dx > 0 ? 1 : pages.length - 1)) % pages.length; k++; } while (pages[current].show && !pages[current].show(st) && k < pages.length); UI.rerender(); } }
       });
     }
   };

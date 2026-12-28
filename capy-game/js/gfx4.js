@@ -5,12 +5,12 @@
   var KG = window.KG, P = KG.P, Pix = KG.Pix, tri = KG.tri;
 
   KG.GEMS = [
-    { id: 'topas', desc: 'Gelb wie die Sonne', name: 'Topas', price: 3, c: '#e8a83a', l: '#f8d880', d: '#b0741c' },
-    { id: 'amethyst', desc: 'Lila wie Trauben', name: 'Amethyst', price: 4, c: '#9a5ac0', l: '#c89ae0', d: '#6a3a90' },
-    { id: 'saphir', desc: 'Blau wie das Wasser', name: 'Saphir', price: 6, c: '#3a6ac8', l: '#7aa0e8', d: '#24449a' },
-    { id: 'smaragd', desc: 'Grün wie ein Blatt', name: 'Smaragd', price: 8, c: '#3aa86a', l: '#7ad8a0', d: '#207848' },
-    { id: 'rubin', desc: 'Rot wie eine Erdbeere', name: 'Rubin', price: 10, c: '#d8304a', l: '#f07a8a', d: '#98202e' },
-    { id: 'diamant', desc: 'Klar wie Eis', name: 'Diamant', price: 12, c: '#bfe4ee', l: '#ffffff', d: '#7ab4c8' }
+    { id: 'topas', desc: 'Gelb wie die Sonne', name: 'Topas', price: 2, c: '#e8a83a', l: '#f8d880', d: '#b0741c' },
+    { id: 'amethyst', desc: 'Lila wie Trauben', name: 'Amethyst', price: 3, c: '#9a5ac0', l: '#c89ae0', d: '#6a3a90' },
+    { id: 'saphir', desc: 'Blau wie das Wasser', name: 'Saphir', price: 4, c: '#3a6ac8', l: '#7aa0e8', d: '#24449a' },
+    { id: 'smaragd', desc: 'Grün wie ein Blatt', name: 'Smaragd', price: 5, c: '#3aa86a', l: '#7ad8a0', d: '#207848' },
+    { id: 'rubin', desc: 'Rot wie eine Erdbeere', name: 'Rubin', price: 5, c: '#d8304a', l: '#f07a8a', d: '#98202e' },
+    { id: 'diamant', desc: 'Klar wie Eis', name: 'Diamant', price: 6, c: '#bfe4ee', l: '#ffffff', d: '#7ab4c8' }
   ];
 
   function gem(g, ay) {
@@ -147,6 +147,37 @@
     p.rect(7, 27, 3, 2, bd); p.rect(13, 27, 3, 2, bd);
     p.outline(P.line); return KG.mk(p, 11, 29);
   }
+  function maus() {
+    var p = new Pix(28, 32), gr = '#a8a09a', gd = '#7e7670', pk = '#e0a8a8', w = '#ece4d0', ap = '#5a9a50', dk = '#2a2a26';
+    p.rect(8, 28, 4, 3, dk); p.rect(15, 28, 4, 3, dk);
+    p.ell(14, 22, 8, 7.4, gr); p.ell(14, 24, 6, 6, w); p.rect(9, 18, 10, 2, ap); p.rect(10, 20, 8, 8, ap); p.rect(12, 22, 4, 3, '#7ab870');   // Schürze
+    p.ell(6, 10, 4.2, 4.2, gd); p.ell(22, 10, 4.2, 4.2, gd); p.ell(6, 10, 2.8, 2.8, pk); p.ell(22, 10, 2.8, 2.8, pk);
+    p.ell(14, 13, 7.4, 6.6, gr); p.ell(14, 16, 4.2, 3.4, w);
+    p.rect(9, 11, 2, 2, P.eye); p.rect(17, 11, 2, 2, P.eye); p.set(9, 11, P.white); p.set(17, 11, P.white);
+    p.rect(13, 15, 2, 2, pk);
+    p.rect(3, 6, 22, 2, P.hay); p.ell(14, 5, 6, 3.6, P.hay); p.rect(8, 4, 12, 2, '#d8493a');            // Strohhut mit Band
+    p.outline(P.line); return KG.mk(p, 14, 31);
+  }
+  function murmel() {   // Herr Murmel, Chef vom Steinbruch: Murmeltier mit Bauhelm
+    var p = new Pix(28, 30), br = '#a08060', bd = '#7a5e44', sk = '#e0c8a0';
+    p.ell(11, 20, 8.5, 8, bd); p.ell(11, 19, 8, 7.4, br); p.ell(11, 22, 5, 5, sk);
+    p.ell(11, 10, 7, 6.4, bd); p.ell(11, 9.6, 6.6, 6, br); p.ell(5, 5, 2, 2, bd); p.ell(17, 5, 2, 2, bd);
+    p.ell(11, 13, 4.4, 3, sk); p.rect(10, 11, 3, 2, P.nose); p.rect(10, 14, 2, 2, P.white); p.rect(12, 14, 2, 2, P.white);
+    p.rect(7, 8, 2, 2, P.eye); p.rect(14, 8, 2, 2, P.eye); p.set(7, 8, P.white); p.set(14, 8, P.white);
+    p.rect(4, 1, 14, 3, '#e8a020'); p.rect(6, 0, 10, 2, '#f0c050'); p.rect(3, 3, 16, 1, '#a86a10'); p.rect(10, 0, 2, 2, P.white);
+    p.rect(7, 27, 3, 2, bd); p.rect(13, 27, 3, 2, bd);
+    p.rect(19, 18, 2, 9, P.woodDark); p.rect(17, 16, 6, 3, P.stoneDark);   // Hammer
+    p.outline(P.line); return KG.mk(p, 11, 29);
+  }
+  function hoehleEingang() {
+    var p = new Pix(64, 48), x;
+    p.ell(32, 40, 31, 22, '#5e5e56'); p.ell(32, 38, 30, 20, '#7a7a70'); p.ell(26, 28, 14, 8, '#8a8a80');
+    p.rect(1, 40, 62, 7, '#5e5e56');
+    p.ell(32, 42, 11, 14, '#14101a'); p.rect(21, 42, 22, 6, '#14101a');
+    p.ell(32, 42, 8, 11, '#1e1830');
+    [[10, 24, '#9a5ac0'], [50, 22, '#3a6ac8'], [44, 32, '#7ad8a0'], [16, 34, '#e8a83a']].forEach(function (c) { p.rect(c[0], c[1], 3, 5, c[2]); p.rect(c[0] + 1, c[1] - 2, 1, 3, c[2]); p.set(c[0], c[1], '#ffffff'); });
+    p.outline(P.line); return KG.mk(p, 32, 47);
+  }
   function dekorstand() {
     var p = new Pix(68, 44), x;
     p.rect(4, 8, 2, 34, P.woodDark); p.rect(62, 8, 2, 34, P.woodDark);
@@ -173,12 +204,39 @@
 
   var FUR = { hell: { b: '#c8a070', d: '#98703e', l: '#e0c090' }, grau: { b: '#9a9088', d: '#6e665e', l: '#b8b0a8' }, braun: { b: '#a8764a', d: '#7a5030', l: '#c89a6a' } };
 
+  // Kleine Bilder für den Vorrat (Gemüse und Obst), 16 x 16
+  function foodIcons() {
+    var out = {}, p, L = P.line;
+    p = new Pix(16, 16); p.tri = null;                               // Möhre
+    for (var i = 0; i < 10; i++) p.rect(7 - Math.floor(i / 5) + (i > 6 ? 1 : 0), 4 + i, 4 - Math.floor(i / 3), 1, '#e8802a');
+    p.rect(6, 4, 5, 2, '#e8802a'); p.rect(7, 7, 1, 1, '#c8641a'); p.rect(9, 9, 1, 1, '#c8641a');
+    p.rect(6, 1, 1, 3, '#5a9a3a'); p.rect(8, 0, 1, 4, '#7ab84a'); p.rect(10, 1, 1, 3, '#5a9a3a');
+    p.outline(L); out.karotte = p;
+    p = new Pix(16, 16); p.ell(8, 9, 6.4, 6, '#6a9a4a'); p.ell(8, 8, 5.4, 5, '#8ab070'); p.ell(8, 8, 3.2, 3, '#a8c88a');   // Kohl
+    p.rect(8, 4, 1, 8, '#6a9a4a'); p.rect(4, 8, 8, 1, '#6a9a4a'); p.set(6, 6, '#cfe4b8'); p.outline(L); out.kohl = p;
+    p = new Pix(16, 16); p.ell(8, 9, 7, 5.6, '#c8641a'); p.ell(8, 9, 5, 5.6, '#e0802a'); p.ell(8, 9, 2.2, 5.6, '#e8982e');   // Kürbis
+    p.rect(7, 2, 2, 3, '#5a7a2a'); p.rect(9, 3, 2, 1, '#5a9a3a'); p.set(5, 7, '#f4b860'); p.outline(L); out.kuerbis = p;
+    p = new Pix(16, 16); p.ell(8, 9, 5.6, 5.8, '#d8302e'); p.rect(5, 12, 6, 2, '#d8302e');                                // Erdbeere
+    [[6, 8], [9, 7], [7, 11], [10, 10], [8, 9]].forEach(function (c) { p.set(c[0], c[1], '#f8e088'); });
+    p.rect(5, 3, 6, 2, '#5a9a3a'); p.rect(7, 2, 2, 2, '#7ab84a'); p.set(6, 6, '#f08a7a'); p.outline(L); out.erdbeere = p;
+    p = new Pix(16, 16); p.ell(8, 9, 6, 5.6, '#d8392e'); p.ell(6, 8, 1.6, 1.6, '#f08a7a'); p.rect(8, 2, 1, 3, '#5a3a1a'); p.rect(9, 2, 3, 2, '#5a9a3a'); p.outline(L); out.apfel = p;   // Apfel
+    p = new Pix(16, 16); p.ell(8, 11, 5.4, 4.6, '#c8c040'); p.ell(8, 6, 3.2, 4, '#c8c040'); p.ell(7, 10, 1.6, 1.6, '#e8e070');   // Birne
+    p.rect(8, 1, 1, 3, '#5a3a1a'); p.rect(9, 1, 2, 2, '#5a9a3a'); p.outline(L); out.birne = p;
+    p = new Pix(16, 16); p.ell(8, 9, 6, 5.8, '#f09a20'); p.ell(6, 7, 1.6, 1.4, '#f8c860'); p.rect(8, 2, 3, 2, '#5a9a3a'); p.set(8, 4, '#5a3a1a');   // Orange
+    p.set(10, 11, '#d07a10'); p.set(5, 11, '#d07a10'); p.outline(L); out.orange = p;
+    return out;
+  }
   function init() {
     var spr = KG.spr;
+    var fi = foodIcons(); Object.keys(fi).forEach(function (k) { spr.icons['food_' + k] = KG.mk(fi[k], 8, 15).c.toDataURL(); });
     spr.wegweiserSumpf = wegSumpf(); Object.keys(KG.HOUSE_ROOF).forEach(function (k) { spr['haus_' + k] = haus(KG.HOUSE_ROOF[k]); }); spr.bett = bett(); spr.sockel = sockel(); spr.anbau = anbau(); spr.vitrine = vitrine(); spr.schilf = schilf(); spr.seerose = seerose(); spr.pokalMini = pokalMini();
     KG.GEMS.forEach(function (g) { spr['gem_' + g.id] = gem(g, 23); (function () { var o = spr['gem_' + g.id], c = document.createElement('canvas'); c.width = o.c.width; c.height = o.c.height; var x = c.getContext('2d'); x.globalAlpha = 0.5; x.drawImage(o.c, 0, 0); spr['gemGhost_' + g.id] = { c: c, w: o.w, h: o.h, ax: o.ax, ay: o.ay }; })(); spr.icons['gem_' + g.id] = gem(g, 7).c.toDataURL(); });
     var pk = pickups4(); Object.keys(pk).forEach(function (k) { spr.pickup[k] = pk[k]; });
+    KG.GEMS.forEach(function (g) { spr.pickup['gem_' + g.id] = spr.pickup.glitzer; });
     var dt = dekorTeile(); Object.keys(dt).forEach(function (k) { spr.pickup[k] = dt[k]; });
+    spr.npc.maus = maus(); spr.icons.maus = spr.npc.maus.c.toDataURL(); KG.Text.addSpeaker('maus', { name: 'Frau Maus', cls: 'sp-npc', icon: 'maus' });
+    spr.npc.murmel = murmel(); spr.icons.murmel = spr.npc.murmel.c.toDataURL(); KG.Text.addSpeaker('murmel', { name: 'Herr Murmel', cls: 'sp-npc', icon: 'murmel' });
+    spr.hoehleEingang = hoehleEingang();
     spr.dekorstand = dekorstand(); spr.npc.biber = biber(); spr.icons.biber = spr.npc.biber.c.toDataURL();
     KG.Text.addSpeaker('biber', { name: 'Bruno Biber', cls: 'sp-npc', icon: 'biber' });
     var ex = exhibits(); Object.keys(ex).forEach(function (k) { spr['ex_' + k] = ex[k]; });

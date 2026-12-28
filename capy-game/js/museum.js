@@ -56,23 +56,25 @@
     }
   };
 
-  // Herr Igel: Edelsteine kaufen
+  // Herr Igel: zeigt die Sammlung (Edelsteine werden gefunden, nicht gekauft)
+  var GEM_WO = {
+    topas: 'Im Sumpf, auf dem Boden.', amethyst: 'Im Sumpf, auf dem Boden.', saphir: 'Im Sumpf, auf dem Boden.',
+    smaragd: 'Beim Tauchen im Sumpf. Oder auf dem Markt.', rubin: 'Im Steinbruch. Oder auf dem Markt.', diamant: 'In der Kristallhöhle. Oder auf dem Markt.'
+  };
+  function gemWo(s, id) {
+    if (id === 'rubin' && !s.flags.steinbruchOpen) return 'Dafür musst du weiter suchen. Später!';
+    if (id === 'diamant' && !s.flags.hoehleOpen) return 'Dafür musst du weiter suchen. Später!';
+    return GEM_WO[id];
+  }
+  KG.GEM_WO = gemWo;
   function shop() {
     var sel = 0, msg = '';
     var rows = [{ pokal: true }].concat(KG.GEMS.map(function (g) { return { gem: g }; }));
-    function buy() {
-      var r = rows[sel], s = S();
-      if (r.pokal) { msg = s.pokal ? 'Der Pokal steht schon da!' : 'Den Pokal gibt es für eine volle Kartenseite.'; return; }
-      if (gems()[r.gem.id]) { msg = 'Den hast du schon!'; return; }
-      if (s.coins < r.gem.price) { msg = 'Dafür fehlen dir noch Münzen.'; return; }
-      if (KG.Audio) KG.Audio.play('coin'); s.coins -= r.gem.price; gems()[r.gem.id] = true; G().updateHud(); G().saveNow();
-      msg = r.gem.name + ' ist jetzt im Museum!';
-    }
     UI.open({
       render: function (el) {
         var s = S(), st = KG.Family.stage(s);
-        el.appendChild(UI.el('h1', null, 'Edelsteine'));
-        el.appendChild(UI.el('p', 'buch-sub', 'Museum Stufe ' + st + '   -   Münzen: ' + s.coins));
+        el.appendChild(UI.el('h1', null, 'Unsere Sammlung'));
+        el.appendChild(UI.el('p', 'buch-sub', 'Museum Stufe ' + st + '   -   Edelsteine: ' + gemsOwned(s) + ' von ' + KG.GEMS.length));
         var list = UI.el('div', 'opts');
         rows.forEach(function (r, i) {
           var b = UI.el('button', 'opt gemrow' + (i === sel ? ' sel' : ''));
@@ -81,16 +83,16 @@
           b.appendChild(UI.img(icon, 'gem-img'));
           var owned = r.pokal ? s.pokal : gems()[r.gem.id];
           b.appendChild(UI.el('span', 'gem-name', r.pokal ? 'Goldener Pokal' : r.gem.name));
-          b.appendChild(UI.el('span', 'gem-price', owned ? 'ausgestellt' : (r.pokal ? 'Kartenseite' : r.gem.price + ' Münzen')));
-          b.addEventListener('pointerdown', function (e) { e.preventDefault(); sel = i; buy(); UI.rerender(); });
+          b.appendChild(UI.el('span', 'gem-price', owned ? 'ausgestellt' : 'noch nicht gefunden'));
+          b.addEventListener('pointerdown', function (e) { e.preventDefault(); sel = i; info(); UI.rerender(); });
           list.appendChild(b);
         });
         el.appendChild(list);
-        el.appendChild(UI.el('p', 'q-fb', msg || 'Münzen verdienst du in der Schule.'));
+        el.appendChild(UI.el('p', 'q-fb', msg || 'Wähle einen Stein. Ich sage dir, wo man ihn findet.'));
         el.appendChild(UI.button('Fertig', 'zu', UI.close));
       },
       onNav: function (dx, dy) { var d = (dx + dy) > 0 ? 1 : -1; sel = (sel + d + rows.length) % rows.length; msg = ''; UI.rerender(); },
-      onAction: function () { buy(); UI.rerender(); },
+      onAction: function () { info(); UI.rerender(); },
       onBack: function () { UI.close(); },
       onClose: function () {
         var s = S(); G().refresh(); G().saveNow();
@@ -100,18 +102,24 @@
         }
       }
     });
+    function info() {
+      var r = rows[sel], s = S();
+      if (r.pokal) { msg = s.pokal ? 'Der Pokal steht schon da!' : 'Den Pokal gibt es für eine volle Kartenseite.'; return; }
+      msg = gems()[r.gem.id] ? r.gem.name + ': ' + r.gem.desc + '. Schön ausgestellt!' : r.gem.name + ': ' + r.gem.desc + '. ' + gemWo(s, r.gem.id);
+    }
   }
+  function gemsOwned(s) { var n = 0; KG.GEMS.forEach(function (g) { if (s.gems && s.gems[g.id]) n++; }); return n; }
   KG.Npc.igel = function () {
     var s = S();
     if (!s.flags.igelMet) {
       s.flags.igelMet = true; G().saveNow();
-      return KG.Text.say('igel', ['Willkommen im Museum!', 'Ich bin Herr Igel.', 'Das Museum ist noch leer.', 'Hilf mir, es zu füllen!', 'Edelsteine kaufst du bei mir.', 'Münzen gibt es in der Schule.', 'Freunde und Opa schenken Stücke.', 'Für eine volle Kartenseite gibt es einen Pokal.'], shop);
+      return KG.Text.say('igel', ['Willkommen im Museum!', 'Ich bin Herr Igel.', 'Das Museum ist noch leer.', 'Hilf mir, es zu füllen!', 'Edelsteine findest du draußen.', 'Im Sumpf glitzert es am Boden.', 'Freunde und Opa schenken Stücke.', 'Für eine volle Kartenseite gibt es einen Pokal.'], shop);
     }
     if (s.pokal && !s.flags.pokalPlaced) {
       s.flags.pokalPlaced = true; G().refresh();
       return KG.Text.say('igel', ['Der goldene Pokal!', 'Er bekommt den Ehrenplatz.'], shop);
     }
-    if (s.coins < 3 && KG.Family.exhibits(s) < 3) return KG.Text.say('igel', ['Hallo Piet!', 'Für Edelsteine brauchst du Münzen.', 'In der Schule gibt es welche.'], shop);
+    if (KG.Family.exhibits(s) < 3 && gemsOwned(s) === 0) return KG.Text.say('igel', ['Hallo Piet!', 'Such Edelsteine im Sumpf.', 'Sie glitzern am Boden.'], shop);
     shop();
   };
 
@@ -151,6 +159,11 @@
       for (y = 0; y < w.H; y++) for (x = 0; x < w.W; x++) {
         if (w.ground[y][x] === 'F' && (x + y) % 2 === 0) w.add({ kind: 'forest', x: x * T + 8, y: (y + 1) * T });
       }
+      // Start-Schild für Opas Wegbeschreibung (Perlen): daneben auf dem Weg stehen, dann zählen
+      if (!w.occupied[17 * w.W + 12] && w.ground[17][12] !== 's') {
+        w.add({ kind: 'deco', spr: 'wegweiserSumpf', x: 12 * T + 8, y: 18 * T }); w.block(12, 17);
+        w.setInter(12, 17, { type: 'text', lines: ['START!', 'Von hier zählen Opas Schritte.', 'Stell dich auf den Weg rechts neben das Schild.', 'Ein Schritt ist ein Feld.'] });
+      }
       w.addExit(13, 19, 14, 19, 'farm', 8 * T, 27 * T + 8, 'up');
       var ts = KG.Tauch.spot(state);
       if (!KG.Tauch.done(state) && w.ground[ts[1]][ts[0]] === 's') {
@@ -161,10 +174,40 @@
   };
 
   // Drei Perlen für Opa (unter Wasser) und jeden Tag ein Glitzer-Fund beim Tauchen
-  KG.OPA_PERLEN.forEach(function (id, i) {
-    var sp = [[7, 6], [19, 7], [8, 12]][i];
-    KG.PICKUPS[id] = { area: 'sumpf', tx: sp[0], ty: sp[1], name: 'Perle', visible: function (s) { return s.quests.opa === 'perlen' && !s.items[id]; }, pick: ['Eine Perle! So schön.'] };
-  });
+  // Die Perlen leuchten nicht. Opa beschreibt den Weg vom Start-Schild am Eingang: N Schritte nach oben, M zur Seite, dort tauchen.
+  // Ein Schritt ist eine Kachel. Es zählt auch, wenn man ein bisschen daneben taucht (1 Kachel Spielraum).
+  var START = [13, 17], PERLE_SPOT = { perle1: [7, 6], perle2: [19, 7], perle3: [8, 12] };
+  function stepsText(n) { return n + (n === 1 ? ' Schritt' : ' Schritte'); }
+  KG.Perlen = {
+    START: START,
+    active: function (s) { return s.quests.opa === 'perlen' && KG.OPA_PERLEN.some(function (id) { return !s.items[id]; }); },
+    route: function (id) {
+      var sp = PERLE_SPOT[id], up = START[1] - sp[1], side = sp[0] - START[0];
+      return stepsText(up) + ' nach oben, dann ' + stepsText(Math.abs(side)) + ' nach ' + (side < 0 ? 'links' : 'rechts') + '. Dort tauchen.';
+    },
+    // Alle Wege, die noch fehlen (zum Nachlesen im Ziel und in der Aufgabenliste)
+    routes: function (s) {
+      var k = 0, out = [];
+      KG.OPA_PERLEN.forEach(function (id) { k++; if (!s.items[id]) out.push('Perle ' + k + ': ' + KG.Perlen.route(id)); });
+      return 'Start: Schild am Sumpf-Eingang. ' + out.join(' ');
+    },
+    dive: function (tx, ty) {
+      var g = G(), s = S(), best = null, bestId = null, k = 0;
+      KG.OPA_PERLEN.forEach(function (id) {
+        if (s.items[id]) return;
+        var sp = PERLE_SPOT[id], d = Math.max(Math.abs(tx - sp[0]), Math.abs(ty - sp[1]));
+        if (best === null || d < best) { best = d; bestId = id; }
+      });
+      if (KG.Audio) KG.Audio.play('splash');
+      if (best !== null && best <= 1) {
+        s.items[bestId] = true; g.saveNow(); g.refresh();
+        var n = KG.OPA_PERLEN.filter(function (id) { return s.items[id]; }).length;
+        return g.schildi(['Du tauchst... Eine Perle!', 'Das ist Perle ' + (KG.OPA_PERLEN.indexOf(bestId) + 1) + '. Du hast ' + n + ' von 3.']);
+      }
+      if (best !== null && best <= 3) return g.schildi(['Du tauchst...', 'Es glitzert ein bisschen!', 'Du bist ganz nah. Probier ein Stück daneben.']);
+      g.schildi(['Du tauchst...', 'Hier ist nur Wasser.', 'Lies Opas Weg noch mal. Taste T.']);
+    }
+  };
   var TAUCH = [[6, 6], [8, 7], [18, 5], [21, 7], [7, 12], [9, 13], [19, 11], [21, 13]];
   KG.Tauch = {
     spot: function (s) { return TAUCH[(s.day * 5) % TAUCH.length]; },
@@ -173,12 +216,29 @@
   KG.Handlers = KG.Handlers || {};
   KG.Handlers.tauch = function () {
     var g = G(), s = S(), n = 1 + ((s.day * 7) % 3 === 0 ? 1 : 0);
-if (KG.Audio) KG.Audio.play('splash'); s.flags['tauch' + s.day] = true; g.addCoins(n, false); g.saveNow(); g.refresh();
+    s.flags['tauch' + s.day] = true; s.flags.tauchN = (s.flags.tauchN || 0) + 1;
+    if (s.flags.tauchN % 2 === 0 && !gems().smaragd) {   // jeder zweite Fund ist der Smaragd (solange er fehlt)
+      if (KG.Audio) KG.Audio.play('splash'); gems().smaragd = true; g.saveNow(); g.refresh();
+      return g.schildi(['Es glitzert unter Wasser!', 'Du tauchst... ein grüner Stein!', 'Ein Smaragd! Grün wie ein Blatt.', 'Der kommt ins Museum.']);
+    }
+    if (KG.Audio) KG.Audio.play('splash'); g.addCoins(n, false); g.saveNow(); g.refresh();
     g.schildi(['Es glitzert unter Wasser!', 'Eine Perle! +' + n + (n === 1 ? ' Münze' : ' Münzen')]);
   };
 
+  // Edelsteine im Sumpf: Glitzerstellen am Boden. Pfote: Leertaste = ausgraben.
+  var SUMPF_GEMS = { topas: [3, 16], amethyst: [23, 15], saphir: [24, 9] };
+  Object.keys(SUMPF_GEMS).forEach(function (id) {
+    var o = SUMPF_GEMS[id], g = KG.GEMS.filter(function (x) { return x.id === id; })[0];
+    KG.PICKUPS['gem_' + id] = {
+      area: 'sumpf', tx: o[0], ty: o[1], name: g.name,
+      visible: function (s) { return !(s.gems && s.gems[id]); },
+      pick: ['Du gräbst im Schlamm...', 'Ein Stein! Ein ' + g.name + '!', g.desc + '.', 'Der kommt ins Museum.'],
+      onPick: function () { S().gems = S().gems || {}; S().gems[id] = true; G().saveNow(); G().updateHud(); }
+    };
+  });
+
   // Die vier Fundstücke für Opa (sichtbar, sobald Opa gefragt hat)
-  var OPA_SPOTS = { alge: [12, 5, 'Eine Alge! Schön grün.'], schilf: [6, 9, 'Ein Schilfrohr! Das ist für Opa.'], seerose: [16, 14, 'Eine Seerose! Wie schön.'], frosch: [13, 3, 'Ein Frosch! Quak!'] };
+  var OPA_SPOTS = { alge: [12, 5, 'Eine Alge! Schön grün.'], schilf: [6, 9, 'Ein Schilfrohr! Das ist für Opa.'], seerose: [15, 13, 'Eine Seerose! Wie schön.'], frosch: [13, 3, 'Ein Frosch! Quak!'] };
   KG.OPA_SPOT_LIST = OPA_SPOTS;
   Object.keys(OPA_SPOTS).forEach(function (id) {
     var o = OPA_SPOTS[id];

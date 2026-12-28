@@ -24,6 +24,12 @@
           remind: ['Such im Dorf nach dem Pinsel.', 'Er glitzert vielleicht.'],
           thanks: ['Mein Pinsel! Du bist toll!'] },
         { type: 'raetsel', ask: ['Ich habe ein Rätsel für dich!'],
+          pool: [
+            { q: 'Was ist rot und wächst im Garten?', opts: ['Erdbeere', 'Stein', 'Eimer'], right: 0 },
+            { q: 'Ich mische Gelb und Blau. Welche Farbe male ich?', opts: ['Orange', 'Grün', 'Lila'], right: 1 },
+            { q: 'Ich male 8 Blumen. Die Hälfte ist rot. Wie viele sind rot?', opts: ['2', '4', '6'], right: 1 },
+            { q: 'Ich habe 4 Farbstifte und kaufe 3 dazu. Wie viele sind es?', opts: ['7', '6', '8'], right: 0 }
+          ],
           q: 'Was ist rot und wächst im Garten?', opts: ['Erdbeere', 'Stein', 'Eimer'], right: 0,
           wrong: ['Fast! Denk noch mal nach.'], ok: ['Richtig! Du bist schlau.'],
           thanks: ['Jetzt sind wir beste Freunde!'] }
@@ -42,8 +48,14 @@
           remind: ['Such das Seil beim Weg zur Schule.'],
           thanks: ['Mein Seil! Hoppla, danke!'] },
         { type: 'raetsel', ask: ['Ich habe ein Rätsel!'],
+          pool: [
+            { q: 'Ich hüpfe 3 Mal und noch 2 Mal. Wie oft?', opts: ['4 Mal', '5 Mal', '6 Mal'], right: 1 },
+            { q: 'Ich habe 10 Möhren und gebe die Hälfte ab. Wie viele bleiben?', opts: ['4', '5', '6'], right: 1 },
+            { q: 'Ein Hase hat 2 Ohren. Wie viele Ohren haben 4 Hasen?', opts: ['6', '8', '10'], right: 1 },
+            { q: 'Was knabbere ich gern, es ist orange und wächst unter der Erde?', opts: ['Kürbis', 'Möhre', 'Apfel'], right: 1 }
+          ],
           q: 'Ich hüpfe 3 Mal und noch 2 Mal. Wie oft?', opts: ['4 Mal', '5 Mal', '6 Mal'], right: 1,
-          wrong: ['Nicht ganz. Zähl noch mal.'], ok: ['Genau! 3 und 2 sind 5.'],
+          wrong: ['Nicht ganz. Zähl noch mal.'], ok: ['Genau! Das stimmt.'],
           thanks: ['Wir sind beste Freunde!'] }
       ],
       chat: ['Hüpf mit mir! Hoppla!', 'Möhren sind mein Lieblingsessen.', 'Ich zähle gern beim Springen.']
@@ -60,6 +72,12 @@
           remind: ['Such am Fluss bei der Farm.'],
           thanks: ['Meine Muschel! Wie schön!'] },
         { type: 'raetsel', ask: ['Hier kommt mein Rätsel!'],
+          pool: [
+            { q: 'Wer lebt im Wasser und hat Flossen?', opts: ['Ein Hase', 'Ein Fisch', 'Ein Baum'], right: 1 },
+            { q: 'Wer baut Dämme im Fluss?', opts: ['Der Biber', 'Der Fuchs', 'Der Hase'], right: 0 },
+            { q: 'Eine Muschel hat 2 Hälften. Wie viele Hälften haben 3 Muscheln?', opts: ['5', '6', '8'], right: 1 },
+            { q: 'Ein Viertel von 8 Muscheln: Wie viele sind das?', opts: ['4', '2', '1'], right: 1 }
+          ],
           q: 'Wer lebt im Wasser und hat Flossen?', opts: ['Ein Hase', 'Ein Fisch', 'Ein Baum'], right: 1,
           wrong: ['Hm, nicht ganz. Versuch noch mal.'], ok: ['Ja! Ein Fisch!'],
           thanks: ['Du bist mein bester Freund!'] }
@@ -132,7 +150,6 @@
       if (!st.asked && st.h > 0 && st.day === state.day) { say(['Danke für heute!', 'Ich muss kurz nachdenken.', 'Komm morgen wieder!']); return; }
       function success(lines) {
         st.h++; st.asked = false; st.day = state.day;
-        G.addCoins(2, true);
         G.saveNow(); G.refresh(); G.updateHud();
         var after = KG.Social.afterHeart ? KG.Social.afterHeart(id, st.h) : [];
         say(lines.concat(fv.thanks), function () {
@@ -141,8 +158,9 @@
         });
       }
       function riddle() {
-        KG.Text.ask(id, fv.q, fv.opts, function (i) {
-          if (i === fv.right) success(fv.ok); else say(fv.wrong);
+        var rq = fv.pool ? fv.pool[Math.floor(Math.random() * fv.pool.length)] : fv;
+        KG.Text.ask(id, rq.q, rq.opts, function (i) {
+          if (i === rq.right) success(fv.ok); else say(fv.wrong);
         });
       }
       if (!st.asked) {

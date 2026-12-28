@@ -113,7 +113,7 @@
     var i = 0, sel = 0, msg = '', ok = false;
     function pick(k) {
       var q = list[i];
-      if (k === q.right) { ok = true; msg = 'Richtig!'; if (KG.Audio) KG.Audio.play('right'); } else { msg = 'Nicht ganz. Versuch es noch mal!'; if (KG.Audio) KG.Audio.play('wrong'); }
+      if (k === q.right) { ok = true; msg = 'Richtig!'; if (KG.Audio) KG.Audio.play('right'); } else { msg = 'Nicht ganz. Versuch es noch mal!' + (q.hint ? ' Tipp: ' + q.hint : ''); if (KG.Audio) KG.Audio.play('wrong'); }
       UI.rerender();
     }
     function next() { ok = false; msg = ''; sel = 0; if (i + 1 < list.length) { i++; UI.rerender(); } else { UI.close(); onWin(); } }
@@ -122,6 +122,7 @@
         var q = list[i];
         el.appendChild(UI.el('h1', null, title + '  ' + (i + 1) + ' von ' + list.length));
         if (q.clock) el.appendChild(UI.img(KG.Gfx3.clock(q.clock.h, q.clock.m), 'clock-img'));
+        if (q.pic) el.appendChild(UI.img(q.pic, 'q-pic'));
         el.appendChild(UI.el('p', 'q-text', q.q));
         var box = UI.el('div', 'opts');
         q.opts.forEach(function (o, k) { box.appendChild(UI.button(LETTERS[k] + ':  ' + o, 'opt' + (!ok && k === sel ? ' sel' : '') + (ok && k === q.right ? ' gut' : ''), function () { if (!ok) { sel = k; pick(k); } })); });
@@ -162,9 +163,16 @@
   }
 
   var TASKS = {
-    mama: { intro: ['Dann hilf mir beim Kochen!', 'Eine Suppe hat eine Reihenfolge.'], run: function (win) { runOrder('Mamas Suppe', ['Wasser in den Topf', 'Möhren schneiden', 'Alles kochen', 'Suppe essen'], win); } },
-    opa: { intro: ['Dann rechne mit mir!', 'Ich zähle meine Seerosen.'], run: function (win) { runQuiz('Opas Rätsel', KG.Fragen.make('sachaufgaben', KG.Fragen.stufe(S()), 3), win); } },
-    schwester: { intro: ['Dann lies meine Uhren!', 'Ich sammle Uhren, weißt du?'], run: function (win) { runQuiz('Sinas Uhren', KG.Fragen.make('uhr', KG.Fragen.stufe(S()), 3), win); } }
+    mama: { intro: ['Dann hilf mir beim Kochen!', 'Jedes Rezept hat eine Reihenfolge.'], run: function (win) {
+      var R = [['Mamas Suppe', ['Wasser in den Topf', 'Möhren schneiden', 'Alles kochen', 'Suppe essen']],
+        ['Mamas Brot', ['Mehl und Wasser mischen', 'Den Teig kneten', 'Den Teig backen', 'Das Brot essen']],
+        ['Mamas Beet', ['Ein Loch graben', 'Den Samen hineinlegen', 'Mit Erde zudecken', 'Gießen', 'Die Pflanze wächst']],
+        ['Mamas Kuchen', ['Äpfel waschen', 'Äpfel schneiden', 'Teig in die Form', 'Backen', 'Kuchen essen']]];
+      var x = R[Math.floor(Math.random() * R.length)]; runOrder(x[0], x[1], win); } },
+    opa: { intro: ['Dann rechne mit mir!', 'Ich zähle meine Seerosen und teile sie.'], run: function (win) {
+      var F = KG.Fragen, st = F.stufe(S()); runQuiz('Opas Rätsel', F.make('bruch', st, 2).concat(F.make('sachaufgaben', st, 1)), win); } },
+    schwester: { intro: ['Dann lies meine Uhren!', 'Ich sammle Uhren, weißt du?'], run: function (win) {
+      var F = KG.Fragen, st = F.stufe(S()); runQuiz('Sinas Uhren', F.make('uhr', st, 2).concat(F.make('sachaufgaben', st, 1)), win); } }
   };
 
   KG.Haus = {
@@ -242,7 +250,7 @@
     if (q.bruno === 'kiste') {
       if (!s.items.kiste) return say(['Meine Kiste liegt am Wasser.', 'Südlich vom Steg, bei der Farm.']);
       return say(['Meine Kiste! Danke!', 'Noch etwas: Ich brauche Preisschilder.', 'Hilfst du mir rechnen?'], function () {
-        runQuiz('Preisschilder', KG.Fragen.make('sachaufgaben', KG.Fragen.stufe(S()), 3), function () {
+        runQuiz('Preisschilder', KG.Fragen.make('muenzen', KG.Fragen.stufe(S()), 3), function () {
           q.bruno = 'offen'; s.flags.dekorOpen = true; G().saveNow();
           say(['Alles stimmt! Du bist klasse.', 'Der Dekorstand ist offen!', 'Kauf etwas für die Häuser.']);
         });

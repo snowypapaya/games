@@ -44,8 +44,14 @@
   KG.MAMA_FOOD = 6; KG.SINA_KUERBIS = 3;
 
   // Wie viele der 6 Edelsteine hat Piet gekauft? (Sinas Rätsel beginnt erst mit allen sechs)
+  // Sina braucht 4 Steine, die sicher früh zu finden sind (Sumpf). Rubin und Diamant sind freiwillig (Steinbruch, Kristallhöhle).
+  KG.SINA_GEMS = ['topas', 'amethyst', 'saphir', 'smaragd'];
+  function coreCount(s) { var n = 0; KG.SINA_GEMS.forEach(function (id) { if (s.gems && s.gems[id]) n++; }); return n; }
   function gemCount(s) { var n = 0; KG.GEMS.forEach(function (g) { if (s.gems && s.gems[g.id]) n++; }); return n; }
-  function gemHint(s) { return s.coins >= 3 ? 'Kauf sie bei Herrn Igel im Museum.' : 'Münzen gibt es in der Schule. Kauf dann Steine im Museum.'; }
+  function gemHint(s) { return 'Such sie im Sumpf. Sie glitzern am Boden. Der Smaragd kommt beim Tauchen.'; }
+  // Wo liegen Opas Sumpf-Dinge? Nennt nur die, die noch fehlen. Der Weg liegt in der Mitte des Sumpfs.
+  var OPA_WO = { alge: 'Alge: oben, links vom Weg', schilf: 'Schilf: links, zwischen den Teichen', seerose: 'Seerose: rechts vom Weg, unten', frosch: 'Frosch: ganz oben' };
+  function opaWo(s) { var m = KG.OPA_ITEMS.filter(function (k) { return !s.items[k]; }).map(function (k) { return OPA_WO[k]; }); return (m.length ? m.join('. ') + '. ' : '') + 'Sie leuchten gelb.'; }
   KG.Family = {
     has: function (id, s) { return has(id, s); },
     HOME: HOME,
@@ -66,6 +72,12 @@
       KG.Family.funde(s).forEach(function (f) { if (f.have) n++; });
       return n;
     },
+    // Der Freund mit den meisten Herzen (bei Gleichstand der erste in der Reihenfolge)
+    bestFriend: function (s) {
+      var best = KG.FRIEND_ORDER[0];
+      KG.FRIEND_ORDER.forEach(function (id) { if (s.friends[id].h > s.friends[best].h) best = id; });
+      return best;
+    },
     stage: function (s) { var n = KG.Family.exhibits(s); return n >= 6 ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0; },
 
     // Wo steht jeder Schritt? status: 'hidden' | 'sleep' (geh schlafen) | 'todo' | 'done'.
@@ -79,27 +91,24 @@
       else if (!fl.mamaHere && !q.mama) r.mama = o('sleep', 'Geh schlafen. Morgen ist im Dorf jemand.', 'Das Bett steht im Stall.', 'Heute ist so viel passiert.');
       else if (!q.mama) r.mama = o('todo', 'Such Mama unter dem alten Baum.', 'Der Baum steht rechts im Dorf.');
       else if (q.mama === 'food' || q.mama === 'asked') r.mama = o('todo', KG.MAMA_FOOD + ' Sachen zu essen für Mama: ' + Math.min(s.fruits, KG.MAMA_FOOD) + ' von ' + KG.MAMA_FOOD + '.', 'Aus dem Garten oder von den Bäumen.');
-      else if (q.mama === 'rest') r.mama = s.day <= q.mamaDay ? o('sleep', 'Mama ruht sich aus. Geh schlafen.', 'Morgen hat sie eine Aufgabe.', 'Mama braucht Ruhe.') : o('todo', 'Sprich mit Mama.', 'Sie wartet unter dem alten Baum.');
-      else { n = got(s, KG.MAMA_ITEMS); r.mama = o('todo', n < 3 ? 'Finde Mamas Sachen: ' + n + ' von 3.' : 'Bring Mamas Sachen zu ihr.', 'Sprich mit Fina, Hanni und Otto. Jedes Kind verrät etwas, wenn es dein Freund ist.'); }
+      else { n = got(s, KG.MAMA_ITEMS); r.mama = o('todo', n < 3 ? 'Finde Mamas Sachen: ' + n + ' von 3.' : 'Bring Mamas Sachen zu ihr.', 'Sprich mit Fina, Hanni und Otto. Jedes Kind verrät etwas, wenn ihr Freunde seid.'); }
       // Opa
       if (has('opa', s)) r.opa = o('done');
       else if (!has('mama', s)) r.opa = o('hidden');
-      else if (!fl.sumpfOpen && !q.hintOpa) r.opa = (s.friends.fina.h >= 2 ? o('todo', 'Sprich mit Fina. Sie weiß, wo Opa ist.', 'Fina steht auf dem Dorfplatz. Danach geh schlafen.') : o('todo', 'Hilf Fina, damit sie dir von Opa erzählt: ' + s.friends.fina.h + ' von 2 Herzen.', 'Jedes Herz ist ein Gefallen für Fina im Dorf. Dann geh schlafen.'));
+      else if (!fl.sumpfOpen && !q.hintOpa) { var bf = KG.Family.bestFriend(s); r.opa = (s.friends[bf].h >= 2 ? o('todo', 'Sprich mit ' + KG.FRIENDS[bf].name.split(' ')[0] + '. Du erfährst, wo Opa ist.', 'Danach geh schlafen.') : o('todo', 'Hilf einem Freund, dann erfährst du, wo Opa ist: ' + KG.FRIENDS[bf].name.split(' ')[0] + ' hat ' + s.friends[bf].h + ' von 2 Herzen.', 'Jedes Herz ist ein Gefallen im Dorf. Mit 2 Herzen bei einem Kind verrät es dir etwas.')); }
       else if (!fl.sumpfOpen) r.opa = o('sleep', 'Geh schlafen. Morgen ist im Sumpf etwas los.', 'Dann erscheint auf der Farm ein Pfad zum Sumpf.', 'Das war ein langer Tag.');
       else if (!q.opa) r.opa = o('todo', 'Such Opa im Sumpf.', 'Geh auf der Farm zum Fluss (links). Daneben führt ein Pfad nach unten.');
-      else if (q.opa === 'run') { n = got(s, KG.OPA_ITEMS); r.opa = o('todo', n < 4 ? 'Finde Sumpf-Dinge für Opa: ' + n + ' von 4.' : 'Bring die Sumpf-Dinge zu Opa.', 'Eine Alge, Schilf, eine Seerose, ein Frosch.'); }
-      else if (q.opa === 'rest') r.opa = s.day <= q.opaDay ? o('sleep', 'Opa ruht sich aus. Geh schlafen.', 'Morgen hat Opa eine neue Aufgabe.', 'Opa braucht Ruhe.') : o('todo', 'Sprich mit Opa im Sumpf.', 'Er hat eine neue Aufgabe.');
-      else { n = got(s, KG.OPA_PERLEN); r.opa = o('todo', n < 3 ? 'Tauch nach Perlen: ' + n + ' von 3.' : 'Bring die Perlen zu Opa.', 'Schwimm in die Teiche. Es glitzert!'); }
+      else if (q.opa === 'run') { n = got(s, KG.OPA_ITEMS); r.opa = o('todo', n < 4 ? 'Finde Sumpf-Dinge für Opa: ' + n + ' von 4.' : 'Bring die Sumpf-Dinge zu Opa.', opaWo(s)); }
+      else { n = got(s, KG.OPA_PERLEN); r.opa = o('todo', n < 3 ? 'Tauch nach Perlen: ' + n + ' von 3.' : 'Bring die Perlen zu Opa.', n < 3 ? KG.Perlen.routes(s) : 'Opa wartet im Sumpf.'); }
       // Sina
       var st = KG.Family.stage(s);
       if (has('schwester', s)) r.schwester = o('done');
       else if (!KG.Family.museumOpen(s)) r.schwester = o('hidden');
-      else if (st < 2) r.schwester = o('todo', !fl.igelMet ? 'Besuch das Museum. Herr Igel wartet.' : 'Füll das Museum: ' + KG.Family.exhibits(s) + ' von 3 Stücken.', !fl.igelMet ? 'Das Haus rechts oben im Dorf.' : (s.coins >= 3 ? 'Kauf Edelsteine bei Herrn Igel.' : 'Münzen gibt es in der Schule. Freunde schenken Stücke.'));
-      else if (!fl.sinaHere && !q.schwester) r.schwester = o('sleep', 'Geh schlafen. Im Museum kommt Besuch.', 'Morgen ist jemand im Museum.', 'Das Museum glitzert schön.');
-      else if (!q.schwester) r.schwester = o('todo', 'Sprich mit Sina im Museum.', 'Sie steht neben Herrn Igel.');
-      else if (q.schwester === 'kuerbis' || q.schwester === 'asked') r.schwester = o('todo', KG.SINA_KUERBIS + ' Kürbisse für Sina: ' + Math.min(cnt(s, 'kuerbis'), KG.SINA_KUERBIS) + ' von ' + KG.SINA_KUERBIS + '.', 'Kürbisse wachsen im Futtergarten.');
-      else if (q.schwester === 'rest') r.schwester = s.day <= q.sinaDay ? o('sleep', 'Sina denkt nach. Geh schlafen.', 'Morgen hat sie ein Rätsel.', 'Sina braucht Zeit zum Nachdenken.') : (gemCount(s) < KG.GEMS.length ? o('todo', 'Kauf alle 6 Edelsteine: ' + gemCount(s) + ' von 6.', gemHint(s)) : o('todo', 'Sprich mit Sina im Museum.', 'Sie hat ein Rätsel für dich.'));
-      else r.schwester = gemCount(s) < KG.GEMS.length ? o('todo', 'Kauf alle 6 Edelsteine: ' + gemCount(s) + ' von 6.', gemHint(s)) : o('todo', 'Löse Sinas Stein-Rätsel.', 'Lies die 6 Vitrinen an der Wand. Dort steht jede Farbe.');
+      else if (st < 2) r.schwester = o('todo', !fl.igelMet ? 'Besuch das Museum. Herr Igel wartet.' : 'Füll das Museum: ' + KG.Family.exhibits(s) + ' von 3 Stücken.', !fl.igelMet ? 'Das Haus rechts oben im Dorf.' : 'Such Edelsteine im Sumpf. Freunde schenken Stücke. Dann kommt Sina: sie braucht 3 Kürbisse und 4 Steine.');
+      else if (!fl.sinaHere && !q.schwester) r.schwester = o('sleep', 'Geh schlafen. Im Museum kommt Besuch.', 'Morgen ist jemand im Museum. Sina braucht 3 Kürbisse und 4 Edelsteine.', 'Das Museum glitzert schön.');
+      else if (!q.schwester) r.schwester = o('todo', 'Sprich mit Sina im Museum.', 'Sie steht neben Herrn Igel. Sie sagt dir, was sie braucht.');
+      else if (q.schwester === 'kuerbis' || q.schwester === 'asked') r.schwester = o('todo', KG.SINA_KUERBIS + ' Kürbisse für Sina: ' + Math.min(cnt(s, 'kuerbis'), KG.SINA_KUERBIS) + ' von ' + KG.SINA_KUERBIS + '. Dazu 4 Edelsteine: ' + coreCount(s) + ' von 4.', 'Kürbisse wachsen im Futtergarten. Die Steine liegen im Sumpf. Dann stellt Sina 4 Rätsel.');
+      else r.schwester = coreCount(s) < 4 ? o('todo', 'Finde 4 Edelsteine: ' + coreCount(s) + ' von 4.', gemHint(s)) : o('todo', 'Löse Sinas Stein-Rätsel.', 'Lies die Vitrinen an der Wand. Dort steht jede Farbe.');
       return r;
     },
 
@@ -108,6 +117,7 @@
       var lines = [], fl = s.flags, hearts = KG.Social.totalHearts(s);
       if (hearts >= 2 && !fl.mamaHere) { fl.mamaHere = true; lines.push('Schau mal im Dorf!', 'Unter dem alten Baum sitzt jemand.'); }
       if (has('mama', s) && s.quests.hintOpa && !fl.sumpfOpen) { fl.sumpfOpen = true; lines.push('Am Fluss ist ein neuer Pfad!', 'Er führt auf der Farm nach unten.', 'Im Sumpf raschelt es.'); }
+      if (has('opa', s) && !fl.steinbruchOpen) { fl.steinbruchOpen = true; if (KG.Game.forgetGround) KG.Game.forgetGround('dorf'); lines.push('Opa hat einen neuen Weg gefunden!', 'Im Dorf führt er rechts in den Wald.', 'Dort ist ein Steinbruch. Er hat einen Stern: ★.'); }
       if (KG.Family.stage(s) >= 2 && !fl.sinaHere) { fl.sinaHere = true; lines.push('Im Museum ist Besuch gekommen.'); }
       return lines;
     },
@@ -177,14 +187,10 @@
     }
     if (q.mama === 'food' || q.mama === 'asked') {
       if (s.fruits < KG.MAMA_FOOD) return say('mama', ['Ich brauche ' + KG.MAMA_FOOD + ' Sachen zu essen.', 'Aus Garten oder Baum, bitte.']);
-      G().takeAnyFruits(KG.MAMA_FOOD); q.mama = 'rest'; q.mamaDay = s.day; G().saveNow();
-      return say('mama', ['Mmmh, das tut gut!', 'Ich bin noch so müde.', 'Komm morgen wieder, Piet.', 'Dann brauche ich deine Hilfe.']);
+      G().takeAnyFruits(KG.MAMA_FOOD); q.mama = 'search'; G().saveNow(); G().refresh();
+      return say('mama', ['Mmmh, das tut gut!', 'Danke, mein Schatz!', 'Piet, ich habe etwas verloren.', 'Meinen Schal, meinen Hut', 'und meine Brille.', 'Frag die Kinder im Dorf.', 'Sie haben vielleicht etwas gesehen.']);
     }
-    if (q.mama === 'rest') {
-      if (s.day <= q.mamaDay) return say('mama', ['Ich ruhe mich noch aus.', 'Komm morgen wieder!']);
-      q.mama = 'search'; G().saveNow(); G().refresh();
-      return say('mama', ['Piet, ich habe etwas verloren.', 'Meinen Schal, meinen Hut', 'und meine Brille.', 'Frag die Kinder im Dorf.', 'Sie haben vielleicht etwas gesehen.']);
-    }
+    if (q.mama === 'rest') q.mama = 'search';
     var n = got(s, KG.MAMA_ITEMS);
     if (n < 3) {
       return say('mama', ['Du hast ' + n + ' von 3 gefunden.', 'Frag die Freunde im Dorf.', 'Sie haben etwas gesehen.']);
@@ -204,49 +210,47 @@
     if (q.opa === 'run') {
       var n = got(s, KG.OPA_ITEMS);
       if (n < 4) return say('opa', ['Du hast ' + n + ' von 4 gefunden.', 'Such weiter im Sumpf!']);
-      q.opa = 'rest'; q.opaDay = s.day; G().saveNow();
-      return say('opa', ['Das sind alle vier! Danke!', 'Jetzt bin ich müde.', 'Komm morgen wieder.', 'Dann zeige ich dir etwas.']);
-    }
-    if (q.opa === 'rest') {
-      if (s.day <= q.opaDay) return say('opa', ['Ich ruhe mich noch aus.', 'Komm morgen wieder!']);
       q.opa = 'perlen'; G().saveNow(); G().refresh();
-      return say('opa', ['Im Sumpf liegen Perlen.', 'Sie glitzern unter Wasser.', 'Schwimm in die Teiche!', 'Bring mir drei Perlen.', 'Mit den Pfeiltasten schwimmst du.']);
+      return say('opa', ['Das sind alle vier! Danke!', 'Im Sumpf liegen drei Perlen.', 'Sie sind gut versteckt.', 'Ich habe dir den Weg aufgeschrieben.', 'Er steht in deiner Aufgabenliste. Taste T.', 'Start ist das Schild am Eingang.', 'Zähl die Schritte. Dann schwimm hin.', 'Drück dort die Leertaste. Dann tauchst du!']);
     }
+    if (q.opa === 'rest') q.opa = 'perlen';
     var p = got(s, KG.OPA_PERLEN);
-    if (p < 3) return say('opa', ['Du hast ' + p + ' von 3 Perlen.', 'Such im Wasser. Es glitzert!']);
+    if (p < 3) return say('opa', ['Du hast ' + p + ' von 3 Perlen.', 'Lies den Weg in der Aufgabenliste.', 'Taste T. Start ist das Schild am Eingang.']);
     say('opa', ['Drei Perlen! Wunderbar!', 'Ich schenke sie dem Museum.', 'Schau sie dir dort an!', 'Ich baue mir ein Häuschen!'], function () { join('opa'); });
   };
 
   // ---- Schwester: im Museum. Kürbisse, am nächsten Tag ein Stein-Rätsel -----------------------
   var RAETSEL = [
-    { q: 'Welcher Stein ist rot wie eine Erdbeere?', opts: ['Saphir', 'Rubin', 'Topas'], right: 1 },
-    { q: 'Welcher Stein ist blau wie das Wasser?', opts: ['Saphir', 'Smaragd', 'Rubin'], right: 0 },
-    { q: 'Welcher Stein ist grün wie ein Blatt?', opts: ['Topas', 'Amethyst', 'Smaragd'], right: 2 }
+    { q: 'Welcher Stein ist gelb wie die Sonne?', opts: ['Saphir', 'Topas', 'Amethyst'], right: 1 },
+    { q: 'Welcher Stein ist blau wie das Wasser?', opts: ['Saphir', 'Smaragd', 'Topas'], right: 0 },
+    { q: 'Welcher Stein ist grün wie ein Blatt?', opts: ['Topas', 'Amethyst', 'Smaragd'], right: 2 },
+    { q: 'Welcher Stein ist lila wie Trauben?', opts: ['Amethyst', 'Saphir', 'Topas'], right: 0 }
   ];
   KG.Npc.schwester = function () {
     var s = S(), q = s.quests;
     if (has('schwester')) return chat('schwester');
     if (!q.schwester) {
-      q.schwester = 'kuerbis'; G().saveNow();
-      return say('schwester', ['Hallo Piet! Ich bin Sina!', 'Ich liebe dieses Museum.', 'Bringst du mir ' + KG.SINA_KUERBIS + ' Kürbisse?']);
+      q.schwester = 'kuerbis'; G().saveNow(); G().refresh();
+      return say('schwester', ['Hallo Piet! Ich bin Sina!', 'Ich liebe dieses Museum.', 'Ich sage dir gleich alles.', 'Erstens: ' + KG.SINA_KUERBIS + ' Kürbisse für mich.', 'Zweitens: 4 Edelsteine fürs Museum.', 'Die findest du im Sumpf.', 'Dann stelle ich dir 4 Rätsel.', 'Es geht um die Farben der Steine.', 'Das steht auch in deinem Capy-Buch.']);
     }
     if (q.schwester === 'kuerbis' || q.schwester === 'asked') {
-      if (cnt(s, 'kuerbis') < KG.SINA_KUERBIS) return say('schwester', ['Kürbisse wachsen im Garten.', 'Ich brauche ' + KG.SINA_KUERBIS + ' reife Kürbisse.']);
-      G().takeFruits('kuerbis', KG.SINA_KUERBIS); q.schwester = 'rest'; q.sinaDay = s.day; G().saveNow();
-      return say('schwester', ['Mmmh, Kürbis! Danke!', 'Ich muss kurz nachdenken.', 'Komm morgen wieder.', 'Dann habe ich ein Rätsel.']);
+      if (cnt(s, 'kuerbis') < KG.SINA_KUERBIS) return say('schwester', ['Kürbisse wachsen im Garten.', 'Ich brauche ' + KG.SINA_KUERBIS + ' reife Kürbisse.', 'Dazu 4 Edelsteine aus dem Sumpf.']);
+      G().takeFruits('kuerbis', KG.SINA_KUERBIS); q.schwester = 'raetsel'; q.sinaR = 0; G().saveNow(); G().refresh();
+      if (coreCount(s) < 4) return say('schwester', ['Mmmh, Kürbis! Danke!', 'Jetzt fehlen nur die Steine.'], function () { gemsFirst(s); });
+      return say('schwester', ['Mmmh, Kürbis! Danke!', 'Und alle Steine sind da. Toll!'], raetselIntro);
     }
-    if (q.schwester === 'rest') {
-      if (s.day <= q.sinaDay) return say('schwester', ['Ich denke noch nach.', 'Komm morgen wieder!']);
-      if (gemCount(s) < KG.GEMS.length) return gemsFirst(s);
-      q.schwester = 'raetsel'; q.sinaR = 0; G().saveNow();
-      return say('schwester', ['Jetzt mein Rätsel!', 'Ich frage nach Farben von Steinen.', 'Die stehen an den Vitrinen.', 'Das sind die Glaskästen an der Wand.', 'Dort steht zum Beispiel:', '"Topas. Gelb wie die Sonne."', 'Jetzt hast du alle Steine. Toll!', 'Lies alle sechs. Ich warte hier!'], ask2);
-    }
-    if (gemCount(s) < KG.GEMS.length) return gemsFirst(s);
+    if (q.schwester === 'rest') { q.schwester = 'raetsel'; q.sinaR = 0; }
+    if (coreCount(s) < 4) return gemsFirst(s);
+    if (!q.sinaIntro) return raetselIntro();
     ask2();
   };
+  function raetselIntro() {
+    var q = S().quests; q.sinaIntro = true; G().saveNow();
+    say('schwester', ['Jetzt mein Rätsel!', 'Ich frage nach Farben von Steinen.', 'Die stehen an den Vitrinen.', 'Das sind die Glaskästen an der Wand.', 'Dort steht zum Beispiel:', '"Topas. Gelb wie die Sonne."', 'Lies die vier Steine. Ich warte hier!'], ask2);
+  }
   function gemsFirst(s) {
-    var n = KG.GEMS.length - gemCount(s);
-    say('schwester', ['Für mein Rätsel brauche ich Steine.', 'Du brauchst alle 6 Edelsteine.', 'Dir fehlen noch ' + n + '.', 'Herr Igel verkauft sie für Münzen.', 'Münzen gibt es in der Schule!']);
+    var n = 4 - coreCount(s);
+    say('schwester', ['Für mein Rätsel brauche ich Steine.', 'Dir fehlen noch ' + n + ' von 4.', 'Im Sumpf glitzert es am Boden.', 'Dort liegen Topas, Amethyst und Saphir.', 'Den Smaragd findest du beim Tauchen.']);
   }
   // Erst fragen, ob Piet bereit ist: so kann er vorher in Ruhe die Vitrinen lesen
   function ask2() {
@@ -270,14 +274,19 @@
     hanni: { item: 'hut', lines: ['Hoppla! Ein blauer Hut!', 'Er liegt am Brunnen.'] },
     otto: { item: 'brille', lines: ['Ich habe eine Brille gesehen.', 'Sie liegt beim Marktstand.'] }
   };
+  var OPA_HINT = {
+    fina: ['Ich habe Opa gesehen!', 'Er sucht etwas im Sumpf.', 'Am Fluss geht ein Pfad hin.', 'Schlaf erst, dann ist er offen.'],
+    hanni: ['Hoppla! Ich habe Opa gesehen!', 'Er hüpft... äh, er stapft durch den Sumpf.', 'Am Fluss geht ein Pfad hin.', 'Schlaf erst, dann ist er offen.'],
+    otto: ['Platsch! Ich habe Opa gesehen.', 'Er steht im Sumpf im Wasser.', 'Am Fluss geht ein Pfad hin.', 'Schlaf erst, dann ist er offen.']
+  };
   KG.Family.friendHint = function (id, s) {
     var q = s.quests, st = s.friends[id];
     var h = MAMA_HINT[id];
     if (h && q.mama === 'search' && st.h >= 1 && !q['hint_' + h.item]) { q['hint_' + h.item] = true; return h.lines; }
     // Noch kein Hinweis möglich: das Kind sagt, was fehlt (einmal pro Herz-Stand)
     if (h && q.mama === 'search' && st.h < 1 && !q['hint_' + h.item] && !q['tease_' + id]) { q['tease_' + id] = true; return ['Ich habe etwas für deine Mama gesehen!', 'Aber hilf mir erst bei einem Gefallen.', 'Dann sage ich es dir.']; }
-    if (id === 'fina' && has('mama', s) && !q.hintOpa && st.h < 2 && q.teaseOpa !== st.h) { q.teaseOpa = st.h; return ['Ich weiß, wo dein Opa ist!', 'Aber dafür müssen wir bessere Freunde sein.', 'Du brauchst 2 Herzen bei mir.', 'Hilf mir bitte noch ein bisschen!']; }
-    if (id === 'fina' && has('mama', s) && !q.hintOpa && st.h >= 2) { q.hintOpa = true; return ['Ich habe Opa gesehen!', 'Er sucht etwas im Sumpf.', 'Am Fluss geht ein Pfad hin.', 'Schlaf erst, dann ist er offen.']; }
+    if (has('mama', s) && !q.hintOpa && st.h < 2 && q['teaseOpa_' + id] !== st.h) { q['teaseOpa_' + id] = st.h; return ['Ich weiß vielleicht, wo dein Opa ist!', 'Aber dafür müssen wir bessere Freunde sein.', 'Du brauchst 2 Herzen bei mir.', 'Hilf mir bitte noch ein bisschen!']; }
+    if (has('mama', s) && !q.hintOpa && st.h >= 2) { q.hintOpa = true; return OPA_HINT[id]; }
     return null;
   };
 
@@ -291,7 +300,7 @@
       s.flags.mamaHint = true;
       return [['schildi', 'Ich werde müde.'], ['schildi', 'Geh in den Stall. Leg dich ins Bett.'], ['schildi', 'Morgen gibt es Neues.']];
     }
-    if (id === 'fina' && h >= 2 && has('mama') && !s.quests.hintOpa) return [['schildi', 'Fina will dir etwas erzählen.'], ['schildi', 'Sprich noch einmal mit Fina.']];
+    if (h >= 2 && has('mama') && !s.quests.hintOpa) return [['schildi', KG.FRIENDS[id].name.split(' ')[0] + ' will dir etwas erzählen.'], ['schildi', 'Sprich noch einmal mit ' + KG.FRIENDS[id].name.split(' ')[0] + '.']];
     return [];
   };
 })();
