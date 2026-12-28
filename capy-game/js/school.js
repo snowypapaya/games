@@ -26,7 +26,7 @@
     var st = G().state;
     if (!st.flags.schoolMet) {
       st.flags.schoolMet = true; G().saveNow();
-      KG.Text.say('eule', ['Hallo Piet! Ich bin Frau Eule.', 'Hier lernst du Neues.', 'Gute Arbeit gibt Goldmünzen!'], offer);
+      KG.Text.say('eule', ['Hallo Piet! Ich bin Frau Eule.', 'Hier lernst du Neues.', 'Wer gut lernt, verdient Münzen!', 'Je besser die Note, desto mehr.'], offer);
     } else {
       KG.Text.say('eule', ['Schön, dich zu sehen, Piet!'], offer);
     }
@@ -60,6 +60,7 @@
       var q = list[run.i];
       el.appendChild(UI.el('h1', null, F.FAECHER[fach].name + '  ' + (run.i + 1) + ' von ' + list.length));
       if (q.clock) el.appendChild(UI.img(KG.Gfx3.clock(q.clock.h, q.clock.m), 'clock-img'));
+      if (q.pic) el.appendChild(UI.img(q.pic, 'q-pic'));
       el.appendChild(UI.el('p', 'q-text', q.q));
       var box = UI.el('div', 'opts');
       q.opts.forEach(function (o, k) {
@@ -71,7 +72,7 @@
       });
       el.appendChild(box);
       if (run.answered >= 0) {
-        el.appendChild(UI.el('p', 'q-fb', run.answered === q.right ? 'Richtig! Toll!' : 'Nicht ganz. Das macht nichts!'));
+        el.appendChild(UI.el('p', 'q-fb', run.answered === q.right ? 'Richtig! Toll!' : 'Nicht ganz. Das macht nichts!' + (q.hint ? ' Tipp: ' + q.hint : '')));
         el.appendChild(UI.button(run.i + 1 < list.length ? 'Weiter' : 'Fertig', 'sel zu', next));
       }
     }

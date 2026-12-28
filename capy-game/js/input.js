@@ -7,10 +7,24 @@
   var order = [];                 // zuletzt gedrückte Richtung steht hinten
   var actionPressed = false, menuPressed = false, bookPressed = false, mapPressed = false, todoPressed = false;
   var touchMode = false;
-  var keymap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  // Pfeiltasten und W A S D (physische Tasten, deshalb auch mit deutscher Tastatur richtig)
+  var keymap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyA: 'left', KeyS: 'down', KeyD: 'right' };
 
-  function press(d) { if (!held[d]) { held[d] = true; order.push(d); } }
-  function release(d) { held[d] = false; var i = order.indexOf(d); if (i >= 0) order.splice(i, 1); }
+  // Doppeltippen: dieselbe Richtung zweimal kurz hintereinander, beim zweiten Mal halten = schneller laufen,
+  // bis Piet stehen bleibt oder die Richtung wechselt.
+  var DOUBLE_MS = 300, lastTap = { d: null, t: 0 }, dashDir = null;
+  function press(d) {
+    if (!held[d]) {
+      held[d] = true; order.push(d);
+      var now = Date.now();
+      dashDir = (lastTap.d === d && now - lastTap.t <= DOUBLE_MS) ? d : null;
+      lastTap = { d: d, t: now };
+    }
+  }
+  function release(d) {
+    held[d] = false; var i = order.indexOf(d); if (i >= 0) order.splice(i, 1);
+    if (!order.length || dashDir === d) dashDir = null;
+  }
   function releaseAll() { ['up', 'down', 'left', 'right'].forEach(release); }
 
   function showTouch() {
@@ -19,9 +33,10 @@
   }
 
   window.addEventListener('keydown', function (e) {
-    if (keymap[e.code] || keymap[e.key]) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;   // Tastenkürzel des Browsers (z. B. Cmd+S) nicht stören
+    if (keymap[e.code] || (e.key && e.key.indexOf('Arrow') === 0 ? keymap[e.key] : undefined)) {
       e.preventDefault();
-      if (!e.repeat) press(keymap[e.code] || keymap[e.key]);
+      if (!e.repeat) press(keymap[e.code] || (e.key && e.key.indexOf('Arrow') === 0 ? keymap[e.key] : undefined));
     } else if (e.code === 'Space' || e.code === 'Enter' || e.key === ' ') {
       e.preventDefault();
       if (!e.repeat) actionPressed = true;
@@ -36,7 +51,7 @@
     }
   });
   window.addEventListener('keyup', function (e) {
-    var d = keymap[e.code] || keymap[e.key];
+    var d = keymap[e.code] || (e.key && e.key.indexOf('Arrow') === 0 ? keymap[e.key] : undefined);
     if (d) { e.preventDefault(); release(d); }
   });
   window.addEventListener('blur', releaseAll);
@@ -70,6 +85,8 @@
       return { x: (held.right ? 1 : 0) - (held.left ? 1 : 0), y: (held.down ? 1 : 0) - (held.up ? 1 : 0) };
     },
     // Blickrichtung = zuletzt gedrückte gehaltene Taste (oder null)
+    // Läuft Piet gerade schnell (Doppeltippen)?
+    dash: function () { return !!dashDir && held[dashDir] && order[order.length - 1] === dashDir; },
     facing: function () { return order.length ? order[order.length - 1] : null; },
     takeAction: function () { var a = actionPressed; actionPressed = false; return a; },
     takeMenu: function () { var a = menuPressed; menuPressed = false; return a; },

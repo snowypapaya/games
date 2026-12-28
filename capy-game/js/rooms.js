@@ -53,6 +53,11 @@
       w.add({ kind: 'deco', spr: 'staender', x: 2 * T + 8, y: 7 * T }); w.block(2, 6);
       w.add({ kind: 'deco', spr: 'staender', x: 9 * T + 8, y: 7 * T }); w.block(9, 6);
       plant(w, 1, 8); plant(w, 10, 8);
+      // Hinter der Theke ist Frau Dachs' Platz: wer dort hinläuft, wird freundlich zurückgeschickt
+      w.addZone(1, 2, 10, 3, function (pl) {
+        pl.x = 5 * T + 8; pl.y = 6 * T; pl.dir = 'up'; pl.moving = false; KG.Input.releaseAll();
+        KG.Text.say('dachs', ['Nein, nein, nein, nein!', 'Nicht hinter den Tresen!', 'Hier darf nur ich stehen.', 'Komm bitte wieder nach vorne.']);
+      });
       w.addExit(5, 9, 6, 9, 'dorf', 9 * T + 8, 27 * T + 12, 'down');
     }
   };

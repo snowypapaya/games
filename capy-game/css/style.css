@@ -190,6 +190,11 @@ body.dialog-open #touch, body.menu-open #touch { display: none; }
 .vrow { display: flex; justify-content: space-between; background: #3a2a1a; border-radius: 1.2vmin; padding: 1.2vmin 2vmin; font-size: clamp(18px, 3.8vmin, 38px); font-weight: 800; }
 .vrow.leer { color: #8a7a62; }
 .vnum { color: #f0c870; }
+.vrow .vname { flex: 1; margin-left: 1.6vmin; text-align: left; }
+.vimg { height: 6vmin; width: 6vmin; image-rendering: pixelated; object-fit: contain; }
+.vimg.leer { opacity: 0.35; filter: grayscale(0.8); }
+.vchip { display: inline-flex; align-items: center; gap: 0.5vmin; margin-right: 1.2vmin; }
+.vchip img { height: 3.6vmin; width: 3.6vmin; min-height: 16px; min-width: 16px; image-rendering: pixelated; }
 .friend-line.wish { color: #f0c870; font-weight: 700; margin-top: 0.4vmin; }
 #ui-box .buch-body { max-height: 56vh; overflow: auto; }
 
@@ -209,3 +214,8 @@ body.dialog-open #touch, body.menu-open #touch { display: none; }
 .todo-text { font-size: 3.4vmin; font-weight: 700; color: #fff6e0; }
 .todo-wo { font-size: 2.6vmin; color: #e8d8b8; margin-top: 0.4vmin; }
 .todo-tag { font-size: 2.4vmin; color: #fff6c0; margin-top: 0.4vmin; }
+
+.card-rare { font-size: clamp(11px, 2vmin, 20px); font-weight: 800; color: #7a4a00; }
+.chip img.dayic { height: 2.6em; width: 2.6em; min-height: 36px; min-width: 36px; image-rendering: auto; }
+
+.q-pic { max-height: 26vh; max-width: 80%; display: block; margin: 0 auto 1vmin; image-rendering: auto; }

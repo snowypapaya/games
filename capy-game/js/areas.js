@@ -133,9 +133,10 @@
       fillRect(w, 'c', 14, 12, 29, 20);         // Dorfplatz
       fillRect(w, 'p', 9, 11, 10, 13); fillRect(w, 'p', 9, 13, 13, 14);       // Weg zur Schule
       fillRect(w, 'p', 34, 11, 35, 13); fillRect(w, 'p', 30, 13, 35, 14);     // Weg zum Museum
-      fillRect(w, 'p', 14, 21, 15, 28); fillRect(w, 'p', 9, 27, 15, 28);      // Weg zum Kartenladen
+      if (state.flags.ladenOpen) { fillRect(w, 'p', 14, 21, 15, 28); fillRect(w, 'p', 9, 27, 15, 28); }     // Weg zum Kartenladen (erst da, wenn der Laden aufgemacht hat)
       fillRect(w, 'p', 30, 15, 38, 16); fillRect(w, 'p', 36, 17, 37, 20);     // Weg zum alten Baum
       w.spawn = { x: 21 * T, y: 3 * T + 8, dir: 'down' };
+      if (state.flags.steinbruchOpen) fillRect(w, 'p', 40, 22, 43, 23);       // Weg zum Steinbruch (öffnet, wenn Opa zu Hause ist)
 
       // Gebäude (7 Kacheln breit, 6 hoch), Tür in der Mitte unten
       function building(tx, ty, spr, roomId, ret, closedText, cond) {
@@ -153,7 +154,7 @@
       building(6, 5, 'bldSchule', 'schule', null, ['Die Schule ist noch zu.', 'Sie öffnet bald!']);
       var museumOpen = building(31, 5, 'bldMuseum', 'museum', null, ['Das Museum ist noch zu.', 'Herr Igel wartet auf Freunde.', 'Hilf einem Kind im Dorf!'], function (s) { return KG.Family.museumOpen(s); });
       if (!museumOpen) w.add({ kind: 'deco', spr: 'schildBald', x: 34 * T + 8, y: 11 * T });
-      building(6, 21, 'bldLaden', 'laden', null, ['Der Kartenladen ist noch zu.', 'Er öffnet bald!']);
+      if (state.flags.ladenOpen) building(6, 21, 'bldLaden', 'laden', null, ['Der Kartenladen ist noch zu.', 'Er öffnet bald!']);   // der Laden kommt erst, wenn Piet Münzen verdient hat
 
       // Brunnen, Marktstand, Laternen, Bänke
       w.add({ kind: 'deco', spr: 'brunnen', x: 22 * T, y: 17 * T });
@@ -161,7 +162,12 @@
       w.setInter(21, 16, { type: 'text', lines: ['Ein schöner Brunnen.', 'Das Wasser ist ganz klar.'] });
       w.setInter(22, 16, { type: 'text', lines: ['Ein schöner Brunnen.', 'Das Wasser ist ganz klar.'] });
       w.add({ kind: 'deco', spr: 'marktstand', x: 27 * T, y: 20 * T });
-      for (x = 25; x <= 28; x++) { w.block(x, 18); w.block(x, 19); w.setInter(x, 19, { type: 'text', lines: ['Der Marktstand.', 'Hier gibt es Obst und Gemüse.'] }); }
+      var markt = KG.Markt && KG.Markt.isDay(state);
+      for (x = 25; x <= 28; x++) {
+        w.block(x, 18); w.block(x, 19);
+        w.setInter(x, 19, markt ? { type: 'npc', id: 'maus' } : { type: 'text', lines: KG.Markt.closedText(state) });
+      }
+      if (markt) { w.add({ kind: 'npc', npc: 'maus', x: 26 * T + 8, y: 21 * T, phase: 2 }); w.block(26, 20); w.setInter(26, 20, { type: 'npc', id: 'maus' }); }
       [[14, 12], [29, 12], [14, 20], [29, 20], [20, 11], [22, 11]].forEach(function (p, i) {
         if (i >= 4) return;
         w.add({ kind: 'deco', spr: 'lampe', x: p[0] * T + 8, y: (p[1] + 1) * T }); w.block(p[0], p[1]);
@@ -199,6 +205,7 @@
         if (w.ground[y][x] === 'F' && (x + y) % 2 === 0) w.add({ kind: 'forest', x: x * T + 8, y: (y + 1) * T });
       }
       w.addExit(20, 0, 21, 0, 'farm', 21 * T, 27 * T + 8, 'up');
+      if (state.flags.steinbruchOpen) w.addExit(43, 22, 43, 23, 'steinbruch', 3 * T, 11 * T, 'right');
 
       scatter(w, 4242, 900, 200, function (x, y) { return false; });
       // Blumen-Ecken um den Platz

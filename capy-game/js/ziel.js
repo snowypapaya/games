@@ -46,6 +46,7 @@
       // 2. Dorf, Freunde
       if (!s.visited.dorf) return g('dorf', 'Geh ins Dorf. Dort wohnen Freunde.', 'Der Weg führt vom Stall nach unten.');
       var anyAsked = KG.FRIEND_ORDER.some(function (id) { return s.friends[id].asked || s.friends[id].h > 0; });
+      if (!fl.schoolMet && !anyAsked) return g('schule0', 'Besuche die Schule. Wer gut lernt, verdient Münzen!', 'Das Haus oben links im Dorf.');
       if (!anyAsked) return g('meet', 'Sprich mit Fina, Hanni oder Otto.', 'Die Kinder stehen auf dem Dorfplatz.');
       var famBusy = (function () { var x = KG.Family.steps(s); return ['mama', 'opa', 'schwester'].some(function (id) { return x[id] && (x[id].status === 'todo' || x[id].status === 'sleep'); }); })();
       if (KG.Family.museumOpen(s) && !fl.igelMet && !famBusy) return g('museum0', 'Besuch das Museum. Herr Igel hat dich eingeladen.', 'Das Haus rechts oben im Dorf.');
@@ -78,8 +79,8 @@
       }
       // 5. Schule, Karten, sonst frei
       if (!fl.schoolMet) return g('schule', 'Besuche die Schule. Gute Arbeit gibt Münzen!', 'Das Haus oben links im Dorf.');
-      if (s.coins >= KG.PACK_PRICE && !fl.ladenMet) return g('laden', 'Kauf ein Kartenpäckchen im Kartenladen.', 'Das Haus unten links im Dorf.');
-      return g('frei', 'Mach eine Arbeit in der Schule und sammle Karten.', 'Oder pflanze und besuche deine Freunde.', false);
+      if (fl.ladenOpen && s.coins >= KG.PACK_PRICE && !fl.ladenMet) return g('laden', 'Schau in den neuen Kartenladen. Das hat einen Stern: ★.', 'Das Haus unten links im Dorf.');
+      return g('frei', 'Mach eine Arbeit in der Schule und verdiene Münzen.', 'Oder pflanze, verkaufe auf dem Markt und besuche deine Freunde.', false);
     },
 
     // Alle offenen Aufgaben: die wichtigste zuerst, dann die anderen (aus denselben Daten wie das Capy-Buch)
@@ -95,7 +96,18 @@
       var fl = s.flags;
       if (s.visited.dorf && KG.Family.museumOpen(s) && !fl.igelMet) add('Besuch das Museum. Herr Igel hat dich eingeladen.', 'Das Haus rechts oben im Dorf.');
       if (s.visited.dorf && !fl.schoolMet) add('Besuche die Schule. Gute Arbeit gibt Münzen!', 'Das Haus oben links im Dorf.');
-      if (fl.dekorOpen && !fl.dekorSeen) { /* Dekorstand ist offen, keine Pflicht */ }
+      // Was sonst noch geht (gleichzeitig)
+      if (fl.muenzenErklaert && !fl.ladenOpen) add('Geh schlafen. Morgen gibt es im Dorf etwas Neues.', 'Das Bett steht im Stall.');
+      if (s.quests.schwester === 'kuerbis' || s.quests.schwester === 'asked' || s.quests.schwester === 'raetsel') {
+        var gn = 0; KG.SINA_GEMS.forEach(function (x) { if (s.gems && s.gems[x])  gn++; });
+        if (gn < 4) add('Finde Edelsteine für Sina: ' + gn + ' von 4.', 'Im Sumpf glitzert es am Boden. Der Smaragd liegt unter Wasser.');
+      }
+      if (s.visited.sumpf && !s.quests.schwester && KG.Family.museumOpen(s)) add('Im Sumpf glitzern Edelsteine. Sie kommen ins Museum.', 'Der Sumpf ist auf der Farm unten links.');
+      if (fl.steinbruchOpen && !(s.gems && s.gems.rubin)) add('★ Besuche den Steinbruch. Dort brechen Felsen beim Rechnen.', 'Im Dorf rechts am Waldrand. Dort wartet Herr Murmel.');
+      else if (fl.hoehleOpen && !(s.gems && s.gems.diamant)) add('★ Die Kristallhöhle im Steinbruch hat noch einen Stein.', 'Der Eingang ist oben im Steinbruch. Lies die Tafel.');
+      else if (fl.steinbruchOpen && !fl.hoehleOpen && !(s.gems && s.gems.diamant)) add('★ Sprich noch einmal mit Herrn Murmel.', 'Im Steinbruch.');
+      if (KG.Markt && KG.Markt.isDay(s) && s.fruits > 0) add('Heute ist Markttag! Verkaufe Gemüse bei Frau Maus.', 'Der Marktstand steht auf dem Dorfplatz. Behalte, was Freunde brauchen.');
+      else if (KG.Markt && s.flags.marktMet && s.visited.dorf) add('Nächster Markttag: Tag ' + KG.Markt.nextDay(s) + '.', '');
       return out;
     },
     el: null,
@@ -107,6 +119,11 @@
     },
     // Wird im ruhigen Moment aufgerufen (kein Text, kein Fenster): meldet ein neues Ziel einmal pro Schritt
     idle: function (s, say) {
+      if (s.flags.coinsSeen && !s.flags.muenzenErklaert) {   // die ersten Münzen: Schildi erklärt, was man damit macht
+        s.flags.muenzenErklaert = true;
+        say([['schildi', 'Münzen! Die hast du verdient.'], ['schildi', 'Man kann sie ausgeben.'], ['schildi', 'Zum Beispiel für Edelsteine oder Karten.'], ['schildi', 'Geh heute schlafen.'], ['schildi', 'Morgen gibt es im Dorf etwas Neues.']]);
+        return;
+      }
       var z = KG.Ziel.current(s);
       if (s.flags.goalSeen === z.id) return;
       s.flags.goalSeen = z.id;

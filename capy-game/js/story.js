@@ -42,7 +42,9 @@
       schule: ['Das ist die Schule!', 'Sprich mit Frau Eule.'],
       laden: ['Der Kartenladen!', 'Sprich mit Frau Dachs.'],
       museum: ['Das Museum!', 'Sprich mit Herrn Igel.'],
-      sumpf: ['Der Sumpf! Hier ist es feucht.', 'Ob Opa hier ist?']
+      steinbruch: ['Der Steinbruch!', 'Große Felsen liegen herum.', 'Sprich mit Herrn Murmel.'],
+      hoehle: ['Die Kristallhöhle!', 'Hier leuchten Kristalle.', 'Lies die Tafel an der Wand.'],
+      sumpf: ['Der Sumpf! Hier ist es feucht.', 'Ob Opa hier ist?', 'Am Boden glitzert es.', 'Das sind vielleicht Edelsteine!']
     },
 
     DOOR_ASK: 'Schlafen gehen?',

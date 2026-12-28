@@ -18,7 +18,7 @@
   function fill(s) {
     var touch = KG.Input && KG.Input.isTouch();
     s = KG.pn(s);
-    return s.replace(/\{mitLauf\}/g, touch ? 'dem Steuerkreuz' : 'den Pfeiltasten')
+    return s.replace(/\{mitLauf\}/g, touch ? 'dem Steuerkreuz' : 'den Pfeiltasten oder W A S D')
       .replace(/\{drueck\}/g, touch ? 'tipp den runden Knopf' : 'drück die Leertaste');
   }
 
